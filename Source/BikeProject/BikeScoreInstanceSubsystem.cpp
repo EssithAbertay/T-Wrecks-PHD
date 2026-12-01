@@ -47,8 +47,11 @@ void UBikeScoreInstanceSubsystem::IncrementScore(EScoringType Type)
 	case EScoringType::OBSTACLEBADDODGE:
 		Increment = ObstacleBadDodgeValue;
 		break;
-	case EScoringType::OBSTACELGOOD:
-		Increment = ObstacelGoodValue;
+	case EScoringType::OBSTACLEGOOD:
+		Increment = ObstacleGoodValue;
+		break;
+	case EScoringType::OBSTACLEMINE:
+		Increment = ObstacleMineValue;
 		break;
 	case EScoringType::SLOWLANE:
 		Increment = SlowLaneValue;
@@ -66,6 +69,8 @@ void UBikeScoreInstanceSubsystem::IncrementScore(EScoringType Type)
 	default:
 		break;
 	}
+
+	UE_LOG(LogTemp, Warning, TEXT("Scoring type: %s"),*UEnum::GetValueAsString(Type));
 
 	SetScore(CurrentScore + Increment);
 	ScoreChangedSignal.Broadcast(CurrentScore, Increment, Type);

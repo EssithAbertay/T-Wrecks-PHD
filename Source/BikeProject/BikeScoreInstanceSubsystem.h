@@ -21,7 +21,8 @@ enum class EScoringType : uint8
 	NOSCORINGTYPE UMETA(DisplayName = "No Scoring Type Selected"),
 	OBSTACLEBAD UMETA(DisplayName = "Obstacle Bad"),
 	OBSTACLEBADDODGE UMETA(DisplayName = "Obstacle Bad Dodge"),
-	OBSTACELGOOD UMETA(DisplayName = "Obstacle Good"),
+	OBSTACLEGOOD UMETA(DisplayName = "Obstacle Good"),
+	OBSTACLEMINE UMETA(DisplayName = "Obstacle Mine"),
 	SLOWLANE UMETA(DisplayName = "Slow Lane"),
 	MEDIUMLANE UMETA(DisplayName = "Medium Lane"),
 	FASTLANE UMETA(DisplayName = "Fast Lane"),
@@ -101,9 +102,10 @@ private:
 	UPROPERTY(BlueprintGetter = GetScore)
 	int32 CurrentScore;
 
-	int32 ObstacelGoodValue = 100;
+	int32 ObstacleGoodValue = 100;
 	int32 ObstacleBadValue = -50;
 	int32 ObstacleBadDodgeValue = 50;
+	int32 ObstacleMineValue = -30;
 	int32 SlowLaneValue = 1;
 	int32 MediumLaneValue = 5;
 	int32 FastLaneValue = 10;
