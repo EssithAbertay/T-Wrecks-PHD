@@ -94,8 +94,12 @@ class BIKEPROJECT_API ABikeProjectPlayerController : public APlayerController
 	// Gameplay Variables
 	UPROPERTY()
 		TEnumAsByte<EPlayerMove> PlayerMoveEnum;
-	UPROPERTY()
-		int PlayerHealth;
+
+	// health is being removed as for real world use we want to track a player throughout a session, for that reason a fail state can get in the way, hence lives not being needed, will need to compensate with obvious deductions from score/slowdowns/etc
+	//UPROPERTY()
+	//	int PlayerHealth;
+
+
 	UPROPERTY(BlueprintGetter = GetCurrency)
 		int CurrencyCount;
 	UPROPERTY(EditAnywhere)
@@ -140,12 +144,14 @@ class BIKEPROJECT_API ABikeProjectPlayerController : public APlayerController
 	UFUNCTION(BlueprintCallable)
 	void SetMoveUIBlocked(bool Blocking);
 
-	UFUNCTION(BlueprintNativeEvent, BlueprintCallable)
-		void IncPlayerHealth(bool MaxHealth);
-	UFUNCTION(BlueprintNativeEvent, BlueprintCallable)
-		void PlayerHit(bool OffScreen);
-	UFUNCTION(BlueprintCallable)
-		int GetPlayerHealth() const;
+
+	// See above for health
+	//UFUNCTION(BlueprintNativeEvent, BlueprintCallable)
+	//	void IncPlayerHealth(bool MaxHealth);
+	//UFUNCTION(BlueprintNativeEvent, BlueprintCallable)
+	//	void PlayerHit(bool OffScreen);
+	//UFUNCTION(BlueprintCallable)
+	//	int GetPlayerHealth() const;
 
 	UFUNCTION(BlueprintCallable)
 		void ResetCurrency();

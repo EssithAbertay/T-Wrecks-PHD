@@ -21,7 +21,7 @@ ABikeProjectPlayerController::ABikeProjectPlayerController()
 	MovePauseBlocked = false;
 	MoveUIBlocked = false;
 
-	PlayerHealth = 8;
+	//PlayerHealth = 8;
 	CurrencyCount = 0;
 	CurrencyBase = 5;
 	CurrencyMultPos = 0.1f;
@@ -263,21 +263,21 @@ void ABikeProjectPlayerController::SetMoveUIBlocked(bool Blocking)
 	MoveUIBlocked = Blocking;
 }
 
-void ABikeProjectPlayerController::IncPlayerHealth_Implementation(bool MaxHealth)
-{
-	if (MaxHealth) PlayerHealth = 8;
-	else if (PlayerHealth < 8) PlayerHealth++;
-}
+//void ABikeProjectPlayerController::IncPlayerHealth_Implementation(bool MaxHealth)
+//{
+//	if (MaxHealth) PlayerHealth = 8;
+//	else if (PlayerHealth < 8) PlayerHealth++;
+//}
 
-void ABikeProjectPlayerController::PlayerHit_Implementation(bool OffScreen)
-{
-	PlayerHealth--;
-}
-
-int ABikeProjectPlayerController::GetPlayerHealth() const
-{
-	return PlayerHealth;
-}
+//void ABikeProjectPlayerController::PlayerHit_Implementation(bool OffScreen)
+//{
+//	PlayerHealth--;
+//}
+//
+//int ABikeProjectPlayerController::GetPlayerHealth() const
+//{
+//	return PlayerHealth;
+//}
 
 void ABikeProjectPlayerController::ResetCurrency()
 {
