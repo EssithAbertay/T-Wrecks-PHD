@@ -99,6 +99,11 @@ protected:
 	UPROPERTY()
 	bool LaneChange;
 
+	
+	//If this is a tutorial boss, we have a multiplier to control how strong the target power should be
+	UPROPERTY(EditAnywhere)
+	float TutorialPowerMultiplier = 0.5f;
+
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
@@ -107,7 +112,7 @@ protected:
 
 public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable)
-	void InitValues(ABikeCharacter* NewPtr, int NewHealth, float NewSeconds, float NewMultiplier, float DeltaTime);
+	void InitValues(ABikeCharacter* NewPtr, int NewHealth, float NewSeconds, float NewMultiplier, float DeltaTime, bool TutorialBoss);
 	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
@@ -142,4 +147,5 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	EBossState GetBossEnum() const;
+
 };

@@ -42,12 +42,18 @@ ABikeBoss::ABikeBoss()
 	ObstacleTick = 0.f;
 }
 
-void ABikeBoss::InitValues_Implementation(ABikeCharacter* NewPtr, int NewHealth, float NewSeconds, float NewMultiplier, float DeltaTime)
+void ABikeBoss::InitValues_Implementation(ABikeCharacter* NewPtr, int NewHealth, float NewSeconds, float NewMultiplier, float DeltaTime, bool TutorialBoss)
 {
 	PlayerPtr = NewPtr;
 	Health = NewHealth;
 	TargetSeconds = NewSeconds;
+
 	TargetAttackPower = PlayerPtr->GetRawPower(3) * NewSeconds * NewMultiplier;
+
+	if (TutorialBoss)
+	{
+		TargetAttackPower *= TutorialPowerMultiplier; // apply the tutorial power multiplier in the tutorial
+	}
 
 	//GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Blue, FText::Format(FTextFormat::FromString("Health: {0}\n Target Power: {1}"), Health, TargetAttackPower), true);
 

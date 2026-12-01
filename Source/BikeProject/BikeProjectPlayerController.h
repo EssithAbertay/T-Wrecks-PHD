@@ -60,6 +60,8 @@ class BIKEPROJECT_API ABikeProjectPlayerController : public APlayerController
 	// Movement Checks
 	UPROPERTY(BlueprintGetter = GetMovePauseBlocked, BlueprintSetter = SetMovePauseBlocked)
 		bool MovePauseBlocked;
+
+	// when true dino won't move, use for when a UI element should stop dino from moving 
 	UPROPERTY(BlueprintGetter = GetMoveUIBlocked, BlueprintSetter = SetMoveUIBlocked)
 		bool MoveUIBlocked;
 
