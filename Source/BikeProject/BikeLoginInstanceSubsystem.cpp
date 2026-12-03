@@ -73,12 +73,18 @@ FString UBikeLoginInstanceSubsystem::CreateUniqueUsername()
 
 void UBikeLoginInstanceSubsystem::SaveAccounts()
 {
+    UE_LOG(LogTemp, Warning, TEXT("Saving Accounts"));
+
     if (!AccountDatabase)
     {
         return; // prevent attempting to save to something that doesn't exist
+
+        UE_LOG(LogTemp, Warning, TEXT("Failure"));
     }
 
     UGameplayStatics::SaveGameToSlot(AccountDatabase, TEXT("AccountDatabase"), 0);
+
+    UE_LOG(LogTemp, Warning, TEXT("Success!"));
 }
 
 bool UBikeLoginInstanceSubsystem::LoginUser(const FString& Username)
@@ -124,7 +130,9 @@ bool UBikeLoginInstanceSubsystem::LoginUser(const FString& Username)
         UBikeGameInstance* GameInstance = Cast<UBikeGameInstance>(GetGameInstance());
         GameInstance->SetPlayerStats(CurrentPlayerSave->SaveStats);
     }
+
     IsLoggedIn = true;
+
     CurrentPlayerAccount = *SelectedAccount;
     return true;
 }
@@ -151,9 +159,31 @@ void UBikeLoginInstanceSubsystem::SetUserStats()
         // set stats to the dedicated save file
         CurrentPlayerSave->SaveStats = GameInstance->GetPlayerStats();
 
-        // set stats to the higher level account db
-        CurrentPlayerAccount.HighScore = GameInstance->GetHighScore();
+        // high score is stored in the account info, no point having it twice
+
+        FUserAccount* SelectedAccount = AccountDatabase->UserAccounts.FindByPredicate(
+            [this](const FUserAccount& User)
+            {
+                return User.PlayerName == CurrentPlayerAccount.PlayerName;
+            }
+        );
+
+        if (SelectedAccount)
+        {
+            SelectedAccount->HighScore = GameInstance->GetHighScore();
+            CurrentPlayerAccount = *SelectedAccount;
+        }
     }
+}
+
+FUserAccount UBikeLoginInstanceSubsystem::GetPlayerAccount() const
+{
+    return CurrentPlayerAccount;
+}
+
+UBikePlayerSave* UBikeLoginInstanceSubsystem::GetPlayerSave() const
+{
+    return CurrentPlayerSave;
 }
 
 const TArray<FUserAccount>& UBikeLoginInstanceSubsystem::GetAllAccounts() const
@@ -161,7 +191,7 @@ const TArray<FUserAccount>& UBikeLoginInstanceSubsystem::GetAllAccounts() const
     return AccountDatabase->UserAccounts;
 }
 
-TArray<FString> UBikeLoginInstanceSubsystem::GetAllAccountNames()
+TArray<FString> UBikeLoginInstanceSubsystem::GetAllAccountNames() const
 {
     TArray<FString> names;
 
@@ -173,7 +203,7 @@ TArray<FString> UBikeLoginInstanceSubsystem::GetAllAccountNames()
     return names;
 }
 
-FString UBikeLoginInstanceSubsystem::GetCurrentPlayerName()
+FString UBikeLoginInstanceSubsystem::GetCurrentPlayerName() const
 {
     return CurrentPlayerAccount.PlayerName;
 }

@@ -53,15 +53,23 @@ public:
 	UFUNCTION(BlueprintCallable) 
 	void SetUserStats();
 
+	// player account is the top level part used by the account database, it contains the save slot name associated with the seperate file
+	UFUNCTION(BlueprintCallable)
+	FUserAccount GetPlayerAccount() const;
+
+	UFUNCTION(BlueprintCallable)
+	UBikePlayerSave* GetPlayerSave() const;
+
+
 	// returns an uneditable reference to the accounts
 	UFUNCTION(BlueprintCallable)
 	const TArray<FUserAccount>& GetAllAccounts() const;
 
 	UFUNCTION(BlueprintCallable)
-	TArray<FString> GetAllAccountNames();
+	TArray<FString> GetAllAccountNames() const;
 
 	UFUNCTION(BlueprintCallable)
-	FString GetCurrentPlayerName();
+	FString GetCurrentPlayerName() const;
 
 	// returns uneditable reference to top 10 accounts (by score), MUST CALL SORT BEFORE THIS, THIS WILL NOT SORT ACCOUNTS
 	UFUNCTION(BlueprintCallable)
@@ -103,10 +111,14 @@ private:
 	UPROPERTY()
 	UBikeProjectSaveGame* AccountDatabase;
 
-	UPROPERTY()
+	// player save is the actual file associated with the user
+	// player account is the top level part used by the account database, it contains the save slot name associated with the seperate file
+
+	UPROPERTY(BlueprintGetter = GetPlayerSave)
 	UBikePlayerSave* CurrentPlayerSave;
 
-	UPROPERTY()
+
+	UPROPERTY(BlueprintGetter = GetPlayerAccount)
 	FUserAccount CurrentPlayerAccount;
 
 	// All my variables
