@@ -21,9 +21,10 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FBluetoothInputPressed, EBluetoothIn
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FBluetoothInputReleased, EBluetoothInputs, Input);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FBluetoothInputHeld, EBluetoothInputs, Input);
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FBluetoothDeviceStateChanged, EBluetoothConnectionDevice, Device, EBluetoothConnectionState, State);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FBluetoothPowerChanged, int, Power);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHeartrateChanged, int, Heartrate);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FBluetoothHeartrateChanged, int, Heartrate);
 
 
 
@@ -199,6 +200,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	bool IsInputPressed(EBluetoothInputs Input) const;
 
+	// device state
+	void BroadcastBluetoothDeviceStateChange(EBluetoothConnectionDevice Device, EBluetoothConnectionState State);
+
 	// signals
 
 	UPROPERTY(BlueprintAssignable)
@@ -217,7 +221,11 @@ public:
 	FBluetoothPowerChanged BluetoothPowerChangedSignal;
 
 	UPROPERTY(BlueprintAssignable)
-	FHeartrateChanged HeartrateChangedSignal;
+	FBluetoothHeartrateChanged HeartrateChangedSignal;
+
+	UPROPERTY(BlueprintAssignable)
+	FBluetoothDeviceStateChanged BluetoothDeviceStateChangedSignal;
+
 
 	// input management
 

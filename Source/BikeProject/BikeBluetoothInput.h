@@ -34,10 +34,7 @@ class BIKEPROJECT_API BikeBluetoothInput : public FRunnable
 	SimpleBLE::Peripheral ConnectedHRMonitor;
 	SimpleBLE::Adapter Adapter;
 
-	FThreadSafeBool Connected = false;
-
 	int counter = 0;
-
 public:
 	BikeBluetoothInput(UBikeGameInstance* BikeInstanceRef);
 	~BikeBluetoothInput();
@@ -72,9 +69,9 @@ public:
 	FString GetConnectedFrameAddress() const;
 	FString GetConnectedTrainerAddress() const;
 	FString GetConnectedHRMonitorAddress() const;
+
 private:
-	FThreadSafeBool FirstRun = true;
-	FThreadSafeBool bRunThread = true;
+	FThreadSafeBool bRunThread = false;
 
 	// requesting a connection
 	//FString RequestedConnectionAddress;
@@ -140,6 +137,7 @@ private:
 
 	bool CheckReconnect(FString DeviceAddress, EBluetoothConnectionDevice& OutDeviceType);
 
+	// check and handle if already connected to a device, does not account for trying to connect to the same device, specifically used when a device acually makes it into the connection queue
 	void HandleExistingConnection(SimpleBLE::Peripheral* Peripheral, EBluetoothConnectionDevice DeviceType);
 
 	void HandleFTMSSetup();
@@ -149,6 +147,12 @@ private:
 	// used to check if any device is in the process of connecting, does what it says on the tin
 	bool CheckAnyDeviceConnecting();
 
+
+	void UpdateDeviceState(EBluetoothConnectionDevice DeviceType, EBluetoothConnectionState ConnectionState);
+
+	// Used before attempting to queue a device to check that this device isn't already connected
+	bool CheckDeviceConnectingOrDuplicate(EBluetoothConnectionDevice DeviceType, FString DeviceAddress);
+	
 // requirements for runnable
 public:
     virtual bool Init() override;

@@ -16,7 +16,6 @@ BikeBluetoothInput::BikeBluetoothInput(UBikeGameInstance* BikeInstanceRef)
 {
     GameInstanceRef = BikeInstanceRef;
 	LoginSubsystemRef = BikeInstanceRef->GetSubsystem<UBikeLoginInstanceSubsystem>();
-    FirstRun = true;
 	bRunThread = true;
     UE_LOG(LogTemp, Warning, TEXT("Constructor of bluetooth task thread"));
     RunnableThread = FRunnableThread::Create(this, TEXT("Bluetooth Task"), 0, TPri_BelowNormal);
@@ -205,8 +204,6 @@ bool BikeBluetoothInput::ConnectToPeripheral(SimpleBLE::Peripheral* PeripheralTo
 
 	PeripheralToConnect->connect();
 
-	Connected = true;
-
 	UE_LOG(LogTemp, Warning, TEXT("Connected!"));
 
 
@@ -297,11 +294,19 @@ void BikeBluetoothInput::RequestConnection(const FString& p_RequestedConnectionA
 	 Request.Address = p_RequestedConnectionAddress;
 	 Request.DeviceType = p_RequestedDevice;
 
-	 // Added request to queue
-	 ConnectionRequestQueue.Enqueue(Request);
+	//device specific stuff, check if it's a valid connection then set the connection state
+	if (!CheckDeviceConnectingOrDuplicate(p_RequestedDevice, p_RequestedConnectionAddress))
+	{
+		UpdateDeviceState(p_RequestedDevice, EBluetoothConnectionState::QUEUED);
 
-
-	 UE_LOG(LogTemp, Warning, TEXT("Request recieved and added to queue"));
+		// Added request to queue
+		ConnectionRequestQueue.Enqueue(Request);
+		UE_LOG(LogTemp, Warning, TEXT("Request recieved and added to queue"));
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Failed to enqueue this device"));
+	}
 }
 
 // i wonder if these two functions could be the same quite easily
@@ -436,6 +441,52 @@ bool BikeBluetoothInput::CheckAnyDeviceConnecting()
 	return false;
 }
 
+void BikeBluetoothInput::UpdateDeviceState(EBluetoothConnectionDevice DeviceType, EBluetoothConnectionState ConnectionState)
+{
+	switch (DeviceType)
+	{
+	case EBluetoothConnectionDevice::FRAME:
+		FrameDetails.ConnectionState = ConnectionState;
+		break;
+	case EBluetoothConnectionDevice::TRAINER:
+		TrainerDetails.ConnectionState = ConnectionState;
+		break;
+	case EBluetoothConnectionDevice::HEARTRATE:
+		HRDetails.ConnectionState = ConnectionState;
+		break;
+	default:
+		break;
+	}
+
+	// tell game instance to broadcast the state change, do it on game thread for safety
+	AsyncTask(ENamedThreads::GameThread, [this, DeviceType, ConnectionState]()
+	{
+		GameInstanceRef->BroadcastBluetoothDeviceStateChange(DeviceType, ConnectionState);
+	});
+}
+
+bool BikeBluetoothInput::CheckDeviceConnectingOrDuplicate(EBluetoothConnectionDevice DeviceType, FString DeviceAddress)
+{
+	bool ConnectingOrDuplicate = false;
+
+	switch (DeviceType)
+	{
+	case EBluetoothConnectionDevice::FRAME:
+		ConnectingOrDuplicate = FrameDetails.ConnectionState == EBluetoothConnectionState::CONNECTING || (ConnectedFrame.initialized() && ConnectedFrame.is_connected() && FrameDetails.Address == DeviceAddress);
+		break;
+	case EBluetoothConnectionDevice::TRAINER:
+		ConnectingOrDuplicate = TrainerDetails.ConnectionState == EBluetoothConnectionState::CONNECTING || (ConnectedTrainer.initialized() && ConnectedTrainer.is_connected() && TrainerDetails.Address == DeviceAddress);
+		break;
+	case EBluetoothConnectionDevice::HEARTRATE:
+		ConnectingOrDuplicate = HRDetails.ConnectionState == EBluetoothConnectionState::CONNECTING || (ConnectedHRMonitor.initialized() && ConnectedHRMonitor.is_connected() && HRDetails.Address == DeviceAddress);
+		break;
+	default:
+		break;
+	}
+
+	return ConnectingOrDuplicate;
+}
+
 bool BikeBluetoothInput::ClassifyPeripheral(SimpleBLE::Peripheral& Peripheral, EBluetoothConnectionDevice& OutDeviceType)
 {
 	for (SimpleBLE::Service& service : Peripheral.services())
@@ -500,21 +551,7 @@ void BikeBluetoothInput::HandleExistingConnection(SimpleBLE::Peripheral* Periphe
 	if (Peripheral->initialized() && Peripheral->is_connected())
 	{
 		Peripheral->disconnect();
-
-		switch (DeviceType)
-		{
-		case EBluetoothConnectionDevice::FRAME:
-			FrameDetails.ConnectionState = EBluetoothConnectionState::DISCONNECTED;
-			break;
-		case EBluetoothConnectionDevice::TRAINER:
-			TrainerDetails.ConnectionState = EBluetoothConnectionState::DISCONNECTED;
-			break;
-		case EBluetoothConnectionDevice::HEARTRATE:
-			HRDetails.ConnectionState = EBluetoothConnectionState::DISCONNECTED;
-			break;
-		default:
-			break;
-		}
+		UpdateDeviceState(DeviceType, EBluetoothConnectionState::DISCONNECTED);
 	}
 
 	return;
@@ -574,12 +611,12 @@ bool BikeBluetoothInput::Init()
 		{
 			if (Peripheral.is_connectable() && DeviceID != "") // if connectable and has an actual name, all our intended devices have IDs so can filter out others for sake of ease of use
 			{
-				UE_LOG(
-					LogTemp,
-					Warning,
-					TEXT("SCAN FOUND Callback! Device: %s"),
-					*DeviceID
-				);
+				//UE_LOG(
+				//	LogTemp,
+				//	Warning,
+				//	TEXT("SCAN FOUND Callback! Device: %s"),
+				//	*DeviceID
+				//);
 
 				// check if we can classify this peripheral, if we can then do so, otherwise add it to the list to attempt to reclassify later
 				if (ClassifyPeripheral(Peripheral, DeviceType))
@@ -611,12 +648,12 @@ bool BikeBluetoothInput::Init()
 		auto PendingIt = PendingPeripherals.find(Peripheral.address());
 		if (PendingIt != PendingPeripherals.end()) // if this device is in the pending list, then we can check it again
 		{
-			UE_LOG(
-				LogTemp,
-				Warning,
-				TEXT("Updated Callback! Device: %s"),
-				*DeviceID
-			);
+			//UE_LOG(
+			//	LogTemp,
+			//	Warning,
+			//	TEXT("Updated Callback! Device: %s"),
+			//	*DeviceID
+			//);
 
 			EBluetoothConnectionDevice DeviceType;
 
@@ -686,13 +723,14 @@ uint32 BikeBluetoothInput::Run()
 			std::function<void(SimpleBLE::ByteArray)> Callback;
 
 		
+			UpdateDeviceState(RequestedConnection.DeviceType, EBluetoothConnectionState::CONNECTING);
+
 			switch (RequestedConnection.DeviceType)
 			{
 			case EBluetoothConnectionDevice::FRAME:
 				UE_LOG(LogTemp, Warning, TEXT("connection to Frame!"));
 
 				PeripheralToConnect = &ConnectedFrame;
-				FrameDetails.ConnectionState = EBluetoothConnectionState::CONNECTING;
 				ServiceUUID = ControllerServiceUUID;
 				CharacteristicUUID = ControllerCharacteristicUUID;
 
@@ -705,8 +743,7 @@ uint32 BikeBluetoothInput::Run()
 				UE_LOG(LogTemp, Warning, TEXT("connection to Trainer!"));
 
 				PeripheralToConnect = &ConnectedTrainer;
-				TrainerDetails.ConnectionState = EBluetoothConnectionState::CONNECTING;
-
+				
 				// these are the PMS (power service) UUIDs, used as a fallback if FTMS is not present
 				ServiceUUID = PMSServiceUUID;
 				CharacteristicUUID = PMSCharacteristicUUID;
@@ -720,8 +757,7 @@ uint32 BikeBluetoothInput::Run()
 				UE_LOG(LogTemp, Warning, TEXT("connection to HR Sensor!"));
 
 				PeripheralToConnect = &ConnectedHRMonitor;
-				HRDetails.ConnectionState = EBluetoothConnectionState::CONNECTING;
-
+				
 				// these are the PMS (power service) UUIDs, used as a fallback if FTMS is not present
 				ServiceUUID = HeartRateServiceUUID;
 				CharacteristicUUID = HeartRateCharacteristicUUID;
@@ -775,22 +811,22 @@ uint32 BikeBluetoothInput::Run()
 					switch (RequestedConnection.DeviceType)
 					{
 					case EBluetoothConnectionDevice::FRAME:
-						FrameDetails.ConnectionState = EBluetoothConnectionState::CONNECTED;
 						FrameDetails.Address = PeripheralToConnect->address().c_str();
 						FrameDetails.ID = PeripheralToConnect->identifier().c_str();
 						break;
 					case EBluetoothConnectionDevice::TRAINER:
-						TrainerDetails.ConnectionState = EBluetoothConnectionState::CONNECTED;
 						TrainerDetails.Address = PeripheralToConnect->address().c_str();
 						TrainerDetails.ID = PeripheralToConnect->identifier().c_str();
 						break;
 					case EBluetoothConnectionDevice::HEARTRATE:
-						HRDetails.ConnectionState = EBluetoothConnectionState::CONNECTED;
 						HRDetails.Address = PeripheralToConnect->address().c_str();
 						HRDetails.ID = PeripheralToConnect->identifier().c_str();
 					default:
 						break;
 					}
+
+					UpdateDeviceState(RequestedConnection.DeviceType, EBluetoothConnectionState::CONNECTED);
+
 
 					HandleNotificationSetup(PeripheralToConnect, ServiceUUID, CharacteristicUUID, Callback);
 				}
@@ -818,22 +854,23 @@ void BikeBluetoothInput::Stop()
 	if (ConnectedFrame.initialized() && ConnectedFrame.is_connected())
 	{
 		ConnectedFrame.disconnect();
-		FrameDetails.ConnectionState = EBluetoothConnectionState::DISCONNECTED;
-		UE_LOG(LogTemp, Warning, TEXT("Frame device disconnected"));
-		
+		UpdateDeviceState(EBluetoothConnectionDevice::FRAME, EBluetoothConnectionState::DISCONNECTED);
+		UE_LOG(LogTemp, Warning, TEXT("Frame device disconnected"));	
 	}
    
 	if (ConnectedTrainer.initialized() && ConnectedTrainer.is_connected())
 	{
 		ConnectedTrainer.disconnect();
-		TrainerDetails.ConnectionState = EBluetoothConnectionState::DISCONNECTED;
+		UpdateDeviceState(EBluetoothConnectionDevice::TRAINER, EBluetoothConnectionState::DISCONNECTED);
+
 		UE_LOG(LogTemp, Warning, TEXT("Trainer device disconnected"));
 	}
 
 	if (ConnectedHRMonitor.initialized() && ConnectedHRMonitor.is_connected())
 	{
 		ConnectedHRMonitor.disconnect();
-		HRDetails.ConnectionState = EBluetoothConnectionState::DISCONNECTED;
+		UpdateDeviceState(EBluetoothConnectionDevice::HEARTRATE, EBluetoothConnectionState::DISCONNECTED);
+
 		UE_LOG(LogTemp, Warning, TEXT("Heartrate Monitor disconnected"));
 	}
 

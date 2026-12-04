@@ -93,9 +93,9 @@ struct FBluetoothConnectionRequest
 {
 	GENERATED_BODY()
 
-		UPROPERTY(EditAnywhere, BlueprintReadWrite)
-		FString Address;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FString Address;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-		EBluetoothConnectionDevice DeviceType;
+	EBluetoothConnectionDevice DeviceType;
 };

@@ -325,8 +325,6 @@ void UBikeGameInstance::StopBluetoothTask()
 	BluetoothTask = nullptr;
 }
 
-
-
 void UBikeGameInstance::SetDesiredConnection(int connectionValue)
 {
 	desiredConnection = connectionValue;
@@ -441,6 +439,7 @@ void UBikeGameInstance::SetHeartRate(int NewHeartRate)
 
 void UBikeGameInstance::BroadcastNewDevice(FString BluetoothDeviceId, EBluetoothConnectionDevice BluetoothConnectionDevice, FString BluetoothDeviceAddress)
 {
+	// I don't like the async being here, it should be where it's called from imo
 	AsyncTask(ENamedThreads::GameThread, [this, BluetoothDeviceId, BluetoothConnectionDevice, BluetoothDeviceAddress]()
 	{
 		BluetoothDeviceSignal.Broadcast(BluetoothDeviceId, BluetoothConnectionDevice, BluetoothDeviceAddress);
@@ -462,6 +461,11 @@ bool UBikeGameInstance::IsInputPressed(EBluetoothInputs Input) const
 	const int32 Mask = 1u << static_cast<uint8>(Input);
 
 	return (ControllerState & Mask) != 0;
+}
+
+void UBikeGameInstance::BroadcastBluetoothDeviceStateChange(EBluetoothConnectionDevice Device, EBluetoothConnectionState State)
+{
+	BluetoothDeviceStateChangedSignal.Broadcast(Device, State);
 }
 
 void UBikeGameInstance::BroadcastBluetoothInput(EBluetoothInputEvent InputEvent, EBluetoothInputs Input)
