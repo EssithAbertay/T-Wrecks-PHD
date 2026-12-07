@@ -85,6 +85,8 @@ void BikeBluetoothInput::ReceivePowerNotification(SimpleBLE::ByteArray payload)
 
 		Power = static_cast<int16>((uint16(payload[offset]) | (uint16(payload[offset + 1]) << 8)));
 
+		//UE_LOG(LogTemp, Warning, TEXT("POWER: %d"), Power);
+
 		// Shouldn't be hard to read speed here as well if you want to!
 	}
 	else // read power from PMS
@@ -97,7 +99,7 @@ void BikeBluetoothInput::ReceivePowerNotification(SimpleBLE::ByteArray payload)
 	}
 
 
-	UE_LOG(LogTemp, Warning, TEXT("%d watts"), Power);
+	//UE_LOG(LogTemp, Warning, TEXT("%d watts"), Power);
 
 
 	AsyncTask(ENamedThreads::GameThread, [this, Power]()
@@ -129,7 +131,7 @@ void BikeBluetoothInput::ReceiveControllerNotification(SimpleBLE::ByteArray payl
 		if (!wasPressed && pressed ) // pressed this tick
 		{
 			// send pressed signal
-			UE_LOG(LogTemp, Warning, TEXT("Input %d ACTIVE"), Bit);
+			//UE_LOG(LogTemp, Warning, TEXT("Input %d ACTIVE"), Bit);
 
 			AsyncTask(ENamedThreads::GameThread, [this, Bit]()
 			{
@@ -179,14 +181,14 @@ void BikeBluetoothInput::ReceieveHeartRateNotification(SimpleBLE::ByteArray payl
 			GameInstanceRef->SetHeartRate(HeartRate);
 	});
 
-	FString RawData;
+	//FString RawData;
 
-	for (uint8 Byte : payload)
-	{
-		RawData += FString::Printf(TEXT("%02X "), static_cast<uint8>(Byte));
-	}
+	//for (uint8 Byte : payload)
+	//{
+	//	RawData += FString::Printf(TEXT("%02X "), static_cast<uint8>(Byte));
+	//}
 
-	UE_LOG(LogTemp, Warning, TEXT("HR Raw Data: %s"), *RawData);
+	//UE_LOG(LogTemp, Warning, TEXT("HR Raw Data: %s"), *RawData);
 }
 
 bool BikeBluetoothInput::ConnectToPeripheral(SimpleBLE::Peripheral* PeripheralToConnect, const FString& PeripheralAddress)
@@ -840,7 +842,7 @@ uint32 BikeBluetoothInput::Run()
 			 ChangeGear();
 		 }
 
-		FPlatformProcess::Sleep(0.03F);
+		FPlatformProcess::Sleep(0.01F);
 	 }
     return 0;
 }
