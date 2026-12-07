@@ -103,10 +103,10 @@ private:
 
 	// relevant services and characteristics that we use, im reusing the same ftms service woops
 
-	// FTMS, where we get the current power
+	// FTMS, where we get the current power and will get cadence too
 	const std::string FTMSServiceUUID = "00001826-0000-1000-8000-00805f9b34fb";
 	const std::string FTMSCharacteristicUUID = "00002ad2-0000-1000-8000-00805f9b34fb";
-	
+
 	//FTMS Resistance range , where we read the min max increment resistance of the trainer
 	const std::string FTMSResistanceRangeServiceUUID = "00001826-0000-1000-8000-00805f9b34fb";
 	const std::string FTMSResistanceCharacteristicUUID = "00002ad8-0000-1000-8000-00805f9b34fb";

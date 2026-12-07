@@ -352,6 +352,8 @@ void ABikeProjectPlayerController::HandleInputPressed(EBluetoothInputs Input)
 		SetGear(GameInstanceRef->GetCurrentGear());
 		break;
 	case EBluetoothInputs::LBACKSHIFT:
+		GameInstanceRef->MakeGearChangeRequest(false);
+		SetGear(GameInstanceRef->GetCurrentGear());
 		break;
 	case EBluetoothInputs::LEFTA:
 		break;
@@ -368,12 +370,16 @@ void ABikeProjectPlayerController::HandleInputPressed(EBluetoothInputs Input)
 	case EBluetoothInputs::LBRAKE:
 		break;
 	case EBluetoothInputs::LINSIDESHIFT:
+		GameInstanceRef->MakeGearChangeRequest(false);
+		SetGear(GameInstanceRef->GetCurrentGear());
 		break;
 	case EBluetoothInputs::RFRONTSHIFT:
 		GameInstanceRef->MakeGearChangeRequest(true);
 		SetGear(GameInstanceRef->GetCurrentGear());
 		break;
 	case EBluetoothInputs::RBACKSHIFT:
+		GameInstanceRef->MakeGearChangeRequest(true);
+		SetGear(GameInstanceRef->GetCurrentGear());
 		break;
 	case EBluetoothInputs::ABUT:
 		break;
@@ -390,6 +396,8 @@ void ABikeProjectPlayerController::HandleInputPressed(EBluetoothInputs Input)
 	case EBluetoothInputs::RBRAKE:
 		break;
 	case EBluetoothInputs::RINSIDESHIFT:
+		GameInstanceRef->MakeGearChangeRequest(true);
+		SetGear(GameInstanceRef->GetCurrentGear());
 		break;
 	default:
 		break;
