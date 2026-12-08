@@ -47,6 +47,7 @@ void BikeBluetoothInput::ReceivePowerNotification(SimpleBLE::ByteArray payload)
 {
 	FString HexData;
 	int16 Power;
+	int16 Cadence;
 
 	for (uint8 Byte : payload) // process the data we have recieved
 	{
@@ -62,30 +63,71 @@ void BikeBluetoothInput::ReceivePowerNotification(SimpleBLE::ByteArray payload)
 		}
 
 		uint16_t flags = uint16(payload[0]) | (uint16(payload[1]) << 8);
+			
+		UE_LOG(LogTemp, Warning, TEXT("FTMS Data: %s"), *HexData);
+		UE_LOG(LogTemp, Warning, TEXT("Flags: %u"), flags);
 
-		if (!(flags & (1 << 6)))
-		{
+		UE_LOG(LogTemp, Warning, TEXT("Bit 0 More Data/Instant Speed (not present if 1): %d"), (flags >> 0) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 1 Average Speed : %d"), (flags >> 1) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 2 Instantaneous Cadence (not present if 1): %d"), (flags >> 2) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 3 Average Cadence: %d"), (flags >> 3) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 4 Total Distance: %d"), (flags >> 4) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 5 Resistance Level: %d"), (flags >> 5) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 6 Instantaneous Power: %d"), (flags >> 6) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 7 Average Power: %d"), (flags >> 7) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 8 Expended Energy: %d"), (flags >> 8) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 9 Heart Rate: %d"), (flags >> 9) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 10 Metabolic Equivalent: %d"), (flags >> 10) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 11 Elapsed Time: %d"), (flags >> 11) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 12 Remaining Time: %d"), (flags >> 12) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 13 Reserved for Future Use: %d"), (flags >> 13) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 14 Reserved for Future Use: %d"), (flags >> 14) & 1);
+		UE_LOG(LogTemp, Warning, TEXT("Bit 15 Reserved for Future Use: %d"), (flags >> 15) & 1);
+
+		UE_LOG(LogTemp, Warning, TEXT("FlagsHex: 0x%04X"), flags);
+		if (!(flags & (1 << 6))){
 			return; // bit 6 of flags indicates whether power is present
 		}
 
-		size_t offset = 2;
+		size_t offset = 2; // skips the first 2 bytes as these are our flags
 
-		// Skip optional fields before instantaneous power
+		// for any thing that is present, we need to add to the offset so that we read the correct data from FTMS
 
-		if (!(flags & (1 << 0))) offset += 2; // Speed
-		if (flags & (1 << 1)) offset += 2;    // Average speed
-		if (flags & (1 << 2)) offset += 2;    // Cadence
-		if (flags & (1 << 3)) offset += 2;    // Average cadence
-		if (flags & (1 << 4)) offset += 3;    // Total distance
-		if (flags & (1 << 5)) offset += 2;    // Resistance
+		if (!(flags & (1 << 0))){
+			offset += 2; // Speed
+		}
 
+		if (flags & (1 << 1)) {
+			offset += 2;    // Average speed
+		}
+
+		if (flags & (1 << 2)){	
+			//Cadence = static_cast<int16>((uint16(payload[offset] | (uint16(payload[offset + 1]) << 8))));
+			offset += 2;    // Instant Cadence
+		}
+
+		if (flags & (1 << 3)) { 
+			offset += 2;  // Average cadence
+		}   
+
+		if (flags & (1 << 4)) {
+			offset += 3;    // Total distance
+		}
+
+		if (flags & (1 << 5)) {
+			offset += 2;    // Resistance
+		}
 
 		if (offset + 2 > payload.size())
 			return;
 
-		Power = static_cast<int16>((uint16(payload[offset]) | (uint16(payload[offset + 1]) << 8)));
+		if (flags & (1 << 6)) {		
+			Power = static_cast<int16>((uint16(payload[offset]) | (uint16(payload[offset + 1]) << 8)));
+			offset += 2;    // Instantaneous Power
+		}
 
-		//UE_LOG(LogTemp, Warning, TEXT("POWER: %d"), Power);
+		UE_LOG(LogTemp, Warning, TEXT("POWER: %d"), Power);
+		UE_LOG(LogTemp, Warning, TEXT("CADENCE: %d"), Cadence);
 
 		// Shouldn't be hard to read speed here as well if you want to!
 	}
