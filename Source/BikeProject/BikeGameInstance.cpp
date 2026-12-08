@@ -25,7 +25,7 @@ void UBikeGameInstance::Init()
 	MobileTask = nullptr;
 	PhysicalTask = nullptr;
 
-
+	AverageGameCadence = 0;
 	// deprecated saving logic, now handled in subsystem
 	//// Only load game stats if the load .sav file exists
 	//const FString SaveSlotName = FString(TEXT("PlayerSaveSlot"));
@@ -311,6 +311,16 @@ FString UBikeGameInstance::GetDeviceAddress() const
 	return DeviceAddress;
 }
 
+bool UBikeGameInstance::GetIsPlaying() const
+{
+	return IsPlaying;
+}
+
+void UBikeGameInstance::SetIsPlaying(bool InGame)
+{
+	IsPlaying = InGame;
+}
+
 void UBikeGameInstance::StartBluetoothTask()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Beginning bluetooth task!"));
@@ -344,6 +354,20 @@ void UBikeGameInstance::SetBluetoothPower(float BTPower)
 {
 	BluetoothPower = BTPower;
 	BluetoothPowerChangedSignal.Broadcast(BTPower);
+
+	// after setting current btpower, check if we are currently playing, if so then we want to use it to average the btpower!
+	if (IsPlaying)
+	{
+		// TODO: Account for boss sprint!
+		TotalBluetoothPower += BTPower;
+		BluetoothPowerCount++;
+		AverageGameBluetoothPower = TotalBluetoothPower / BluetoothPowerCount;
+	}
+}
+
+float UBikeGameInstance::GetAverageBluetoothGamePower() const
+{
+	return AverageGameBluetoothPower;
 }
 
 void UBikeGameInstance::MakeConnectionRequest(EBluetoothConnectionDevice DeviceToConnect, const FString& RequestedConnectionAddress)
@@ -558,5 +582,71 @@ FString UBikeGameInstance::GetConnectedTrainerAddress() const
 FString UBikeGameInstance::GetConnectedHRMonitorAddress() const
 {
 	return BluetoothTask->GetConnectedHRMonitorAddress();
+}
+
+float UBikeGameInstance::GetCurrentCadence() const
+{
+	return CurrentCadence;
+}
+
+void UBikeGameInstance::SetCurrentCadence(float Cadence)
+{
+	CurrentCadence = Cadence;
+
+	// after setting current cadence, check if we are currently playing, if so then we want to use it to average the cadence!
+	if (IsPlaying)
+	{
+		// Update maximum cadence if it's bigger
+		if (Cadence > MaxCadence)
+		{
+			MaxCadence = Cadence;
+		}
+
+		// TODO: Account for boss sprint!
+		TotalCadence += Cadence;
+		PlayingCadenceCount++;
+		AverageGameCadence = TotalCadence / PlayingCadenceCount;
+	}
+}
+
+float UBikeGameInstance::GetAverageGameCadence() const
+{
+	return AverageGameCadence;
+}
+
+void UBikeGameInstance::ResetAverageGameCadence() 
+{
+	AverageGameCadence = 0.f;
+	PlayingCadenceCount = 0;
+	TotalCadence = 0.f;
+}
+
+float UBikeGameInstance::GetMaxCadence() const
+{
+	return MaxCadence;
+}
+
+void UBikeGameInstance::SetMaxCadence(float Cadence)
+{
+	MaxCadence = Cadence;
+}
+
+float UBikeGameInstance::GetCadencePercent() const
+{
+	if (AverageGameCadence <= 0)
+		return 0.0f;
+
+	return (MaxCadence / AverageGameCadence) * 100;
+}
+
+float UBikeGameInstance::CalculateMaxPower() const
+{
+	// TODO: update this and check it works haha
+
+	float CalculatedMaxPower;
+
+	CalculatedMaxPower = (AverageGameBluetoothPower / 100) * GetCadencePercent();
+
+	return CalculatedMaxPower;
 }
 

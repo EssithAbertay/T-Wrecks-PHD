@@ -48,7 +48,6 @@ class BIKEPROJECT_API ABikeProjectPlayerController : public APlayerController
 	float PowerInterp = 0.7;
 
 
-
 	// bluetooth
 	// gear
 	UPROPERTY()

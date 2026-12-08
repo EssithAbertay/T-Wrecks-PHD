@@ -51,8 +51,11 @@ public:
 
 	// used in the thread
 	void ReceivePowerNotification(SimpleBLE::ByteArray payload); // receive notification callback func
+	void ReceieveCadenceNotification(SimpleBLE::ByteArray payload); // receive notification callback func
+
 	void ReceiveControllerNotification(SimpleBLE::ByteArray payload); // receive notification callback func
 	void ReceieveHeartRateNotification(SimpleBLE::ByteArray payload); // receive notification callback func
+
 
 	bool ConnectToPeripheral(SimpleBLE::Peripheral * PeripheralToConnect, const FString& PeripheralAddress);
 
@@ -101,6 +104,12 @@ private:
 	FThreadSafeBool RequestedGearChange = false;
 
 
+	// csc stuff
+
+	uint16 PreviousCrankRevolutions = 0;
+	uint16 PreviousCrankTime = 0;
+	bool PreviousCSCDataPresent = false;
+
 	// relevant services and characteristics that we use, im reusing the same ftms service woops
 
 	// FTMS, where we get the current power and will get cadence too
@@ -119,6 +128,10 @@ private:
 	const std::string PMSServiceUUID = "00001818-0000-1000-8000-00805f9b34fb";
 	const std::string PMSCharacteristicUUID = "00002a63-0000-1000-8000-00805f9b34fb";
 
+	// CSC cycling speed and cadence service
+	const std::string CSCServiceUUID = "00001816-0000-1000-8000-00805f9b34fb";
+	const std::string CSCCharacteristicUUID = "00002a5b-0000-1000-8000-00805f9b34fb";
+
 	// The controller, get button inputs
 	const std::string ControllerServiceUUID = "347b0001-7635-408b-8918-8ff3949ce592";
 	const std::string ControllerCharacteristicUUID = "347b0043-7635-408b-8918-8ff3949ce592";
@@ -136,6 +149,10 @@ private:
 	bool ClassifyPeripheral(SimpleBLE::Peripheral& Peripheral, EBluetoothConnectionDevice& OutDeviceType);
 
 	bool CheckReconnect(FString DeviceAddress, EBluetoothConnectionDevice& OutDeviceType);
+
+	// this is for reconnection a device after it disconnects cause it disconnects for whatever reason, worry that it might not work if the device is fully asleep but I'm gonna test it either way, 
+	// e.g. might be able to just reconnect to the trainer or hr monitor but not sure about the controller
+	void HandleDeviceDisconnection(EBluetoothConnectionDevice DeviceType);
 
 	// check and handle if already connected to a device, does not account for trying to connect to the same device, specifically used when a device acually makes it into the connection queue
 	void HandleExistingConnection(SimpleBLE::Peripheral* Peripheral, EBluetoothConnectionDevice DeviceType);

@@ -47,7 +47,7 @@ void BikeBluetoothInput::ReceivePowerNotification(SimpleBLE::ByteArray payload)
 {
 	FString HexData;
 	int16 Power;
-	int16 Cadence;
+	int16 Speed;
 
 	for (uint8 Byte : payload) // process the data we have recieved
 	{
@@ -64,27 +64,27 @@ void BikeBluetoothInput::ReceivePowerNotification(SimpleBLE::ByteArray payload)
 
 		uint16_t flags = uint16(payload[0]) | (uint16(payload[1]) << 8);
 			
-		UE_LOG(LogTemp, Warning, TEXT("FTMS Data: %s"), *HexData);
-		UE_LOG(LogTemp, Warning, TEXT("Flags: %u"), flags);
+		//UE_LOG(LogTemp, Warning, TEXT("FTMS Data: %s"), *HexData);
+		//UE_LOG(LogTemp, Warning, TEXT("Flags: %u"), flags);
 
-		UE_LOG(LogTemp, Warning, TEXT("Bit 0 More Data/Instant Speed (not present if 1): %d"), (flags >> 0) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 1 Average Speed : %d"), (flags >> 1) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 2 Instantaneous Cadence (not present if 1): %d"), (flags >> 2) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 3 Average Cadence: %d"), (flags >> 3) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 4 Total Distance: %d"), (flags >> 4) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 5 Resistance Level: %d"), (flags >> 5) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 6 Instantaneous Power: %d"), (flags >> 6) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 7 Average Power: %d"), (flags >> 7) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 8 Expended Energy: %d"), (flags >> 8) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 9 Heart Rate: %d"), (flags >> 9) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 10 Metabolic Equivalent: %d"), (flags >> 10) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 11 Elapsed Time: %d"), (flags >> 11) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 12 Remaining Time: %d"), (flags >> 12) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 13 Reserved for Future Use: %d"), (flags >> 13) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 14 Reserved for Future Use: %d"), (flags >> 14) & 1);
-		UE_LOG(LogTemp, Warning, TEXT("Bit 15 Reserved for Future Use: %d"), (flags >> 15) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 0 More Data/Instant Speed (not present if 1): %d"), (flags >> 0) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 1 Average Speed : %d"), (flags >> 1) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 2 Instantaneous Cadence (not present if 1): %d"), (flags >> 2) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 3 Average Cadence: %d"), (flags >> 3) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 4 Total Distance: %d"), (flags >> 4) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 5 Resistance Level: %d"), (flags >> 5) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 6 Instantaneous Power: %d"), (flags >> 6) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 7 Average Power: %d"), (flags >> 7) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 8 Expended Energy: %d"), (flags >> 8) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 9 Heart Rate: %d"), (flags >> 9) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 10 Metabolic Equivalent: %d"), (flags >> 10) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 11 Elapsed Time: %d"), (flags >> 11) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 12 Remaining Time: %d"), (flags >> 12) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 13 Reserved for Future Use: %d"), (flags >> 13) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 14 Reserved for Future Use: %d"), (flags >> 14) & 1);
+		//UE_LOG(LogTemp, Warning, TEXT("Bit 15 Reserved for Future Use: %d"), (flags >> 15) & 1);
 
-		UE_LOG(LogTemp, Warning, TEXT("FlagsHex: 0x%04X"), flags);
+		//UE_LOG(LogTemp, Warning, TEXT("FlagsHex: 0x%04X"), flags);
 		if (!(flags & (1 << 6))){
 			return; // bit 6 of flags indicates whether power is present
 		}
@@ -94,6 +94,7 @@ void BikeBluetoothInput::ReceivePowerNotification(SimpleBLE::ByteArray payload)
 		// for any thing that is present, we need to add to the offset so that we read the correct data from FTMS
 
 		if (!(flags & (1 << 0))){
+			Speed = static_cast<int16>((uint16(payload[offset]) | (uint16(payload[offset + 1]) << 8)));
 			offset += 2; // Speed
 		}
 
@@ -126,8 +127,8 @@ void BikeBluetoothInput::ReceivePowerNotification(SimpleBLE::ByteArray payload)
 			offset += 2;    // Instantaneous Power
 		}
 
-		UE_LOG(LogTemp, Warning, TEXT("POWER: %d"), Power);
-		UE_LOG(LogTemp, Warning, TEXT("CADENCE: %d"), Cadence);
+		//UE_LOG(LogTemp, Warning, TEXT("POWER: %d"), Power);
+		//UE_LOG(LogTemp, Warning, TEXT("SPEED: %d km/h"), Speed/100);
 
 		// Shouldn't be hard to read speed here as well if you want to!
 	}
@@ -148,6 +149,78 @@ void BikeBluetoothInput::ReceivePowerNotification(SimpleBLE::ByteArray payload)
 	{
 		GameInstanceRef->SetBluetoothPower(Power);
 	});
+}
+
+void BikeBluetoothInput::ReceieveCadenceNotification(SimpleBLE::ByteArray payload)
+{
+	FString HexData;
+
+	for (uint8 Byte : payload) // process the data we have recieved
+	{
+		HexData += FString::Printf(TEXT("%02X"), Byte);
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("CADENCE Data: %s"), *HexData);
+
+	if (payload.size() < 1) // didn't get the data so just return!
+		return;
+
+	uint8 flags = payload[0]; // the first byte of data here is the flags, tells us if wheel data and crank data is present, we're mainly interested in the crank data
+
+	int offset = 1; // skip the flags
+
+	// Wheel data present, bit 0
+	if (flags & (1 << 0))
+	{
+		//uint32 wheelRevs =payload[offset] |(payload[offset + 1] << 8) |(payload[offset + 2] << 16) |(payload[offset + 3] << 24);
+		//offset += 4;
+		//uint16 wheelTime =payload[offset] |(payload[offset + 1] << 8);
+		//offset += 2;
+
+		offset += 6;
+	}
+
+	// Crank data present, bit 1
+	if (flags & (1 << 1))
+	{
+		// get data from payload
+		uint16 CrankRevolutions = payload[offset] | (payload[offset + 1] << 8);
+		offset += 2;
+		uint16 CrankTime = payload[offset] | (payload[offset + 1] << 8);
+
+		// TODO: SEND TO INSTANCE AND STORE THE DATA IN H REATHER THAN REDFINING EVERY CALL (NOT EXPENSIVE BUT NOT CHEAP)
+
+		// calculate cadence
+		uint16 CrankRevoultionsSinceLast = 0;
+		uint16 CrankTimeSinceLast = 0;
+		float Cadence = 0.0f;
+
+		if (PreviousCSCDataPresent)
+		{
+			CrankRevoultionsSinceLast = CrankRevolutions - PreviousCrankRevolutions;
+			CrankTimeSinceLast = CrankTime - PreviousCrankTime;
+
+			if (CrankTimeSinceLast > 0)
+			{
+				Cadence = (static_cast<float>(CrankRevoultionsSinceLast) * 60.0f * 1024.0f) / static_cast<float>(CrankTimeSinceLast);		
+			}
+		}
+		else
+		{
+			PreviousCSCDataPresent = true;
+			UE_LOG(LogTemp, Warning, TEXT("Initialising Cadence"));
+		}
+		UE_LOG(LogTemp, Warning, TEXT("Crank Revs: %d, Crank Time: %d, Cadence: %f rpm"), CrankRevolutions, CrankTime, Cadence);
+
+		PreviousCrankRevolutions = CrankRevolutions;
+		PreviousCrankTime = CrankTime;
+	
+
+		AsyncTask(ENamedThreads::GameThread, [this, Cadence]()
+		{
+			GameInstanceRef->SetCurrentCadence(Cadence);
+		});
+	}
 }
 
 void BikeBluetoothInput::ReceiveControllerNotification(SimpleBLE::ByteArray payload)
@@ -244,7 +317,7 @@ bool BikeBluetoothInput::ConnectToPeripheral(SimpleBLE::Peripheral* PeripheralTo
 
 	FString DeviceID = UTF8_TO_TCHAR(PeripheralToConnect->identifier().c_str());
 
-	FString Msg = TEXT("Connecting to peripheral: ") + DeviceID;
+	UE_LOG(LogTemp, Warning, TEXT("Connecting to peripheral: %s"), *DeviceID);
 
 	PeripheralToConnect->connect();
 
@@ -590,6 +663,13 @@ bool BikeBluetoothInput::CheckReconnect(FString DeviceAddress, EBluetoothConnect
 	return false;
 }
 
+void BikeBluetoothInput::HandleDeviceDisconnection(EBluetoothConnectionDevice DeviceType)
+{
+	UpdateDeviceState(DeviceType, EBluetoothConnectionState::DISCONNECTED); 
+
+	// TODO: just handle reconnection here? the error won't happen in game so idk
+}
+
 void BikeBluetoothInput::HandleExistingConnection(SimpleBLE::Peripheral* Peripheral, EBluetoothConnectionDevice DeviceType)
 {
 	if (Peripheral->initialized() && Peripheral->is_connected())
@@ -625,7 +705,7 @@ bool BikeBluetoothInput::Init()
 
 	Adapter.set_callback_on_scan_start([]() { UE_LOG(LogTemp, Warning, TEXT("Scan started.")); });
 	Adapter.set_callback_on_scan_stop([]() { UE_LOG(LogTemp, Warning, TEXT("Scan stopped.")); });
-
+	
 	Adapter.set_callback_on_scan_found([&](SimpleBLE::Peripheral Peripheral) 
 	{
 		std::string id = Peripheral.identifier();
@@ -772,7 +852,7 @@ uint32 BikeBluetoothInput::Run()
 			switch (RequestedConnection.DeviceType)
 			{
 			case EBluetoothConnectionDevice::FRAME:
-				UE_LOG(LogTemp, Warning, TEXT("connection to Frame!"));
+				UE_LOG(LogTemp, Warning, TEXT("Queue Connection Requested to Frame!"));
 
 				PeripheralToConnect = &ConnectedFrame;
 				ServiceUUID = ControllerServiceUUID;
@@ -784,7 +864,7 @@ uint32 BikeBluetoothInput::Run()
 				};
 				break;
 			case EBluetoothConnectionDevice::TRAINER:
-				UE_LOG(LogTemp, Warning, TEXT("connection to Trainer!"));
+				UE_LOG(LogTemp, Warning, TEXT("Queue Connection Requested to Trainer!"));
 
 				PeripheralToConnect = &ConnectedTrainer;
 				
@@ -798,7 +878,7 @@ uint32 BikeBluetoothInput::Run()
 				};
 				break;
 			case EBluetoothConnectionDevice::HEARTRATE:
-				UE_LOG(LogTemp, Warning, TEXT("connection to HR Sensor!"));
+				UE_LOG(LogTemp, Warning, TEXT("Queue Connection Requested to HR Sensor!"));
 
 				PeripheralToConnect = &ConnectedHRMonitor;
 				
@@ -831,32 +911,39 @@ uint32 BikeBluetoothInput::Run()
 						std::string FTMSUUID = "00001826-0000-1000-8000-00805f9b34fb";
 						FTMSPresent = false;
 						UE_LOG(LogTemp, Warning, TEXT("LOOKING FOR FTMS"))
-							for (SimpleBLE::Service& service : PeripheralToConnect->services())
+						for (SimpleBLE::Service& service : PeripheralToConnect->services())
+						{
+
+							if (service.uuid() == FTMSUUID)
 							{
+								UE_LOG(LogTemp, Warning, TEXT("FTMS FOUND!"));
+								FTMSPresent = true;
 
-								if (service.uuid() == FTMSUUID)
-								{
-									UE_LOG(LogTemp, Warning, TEXT("FTMS FOUND!"));
-									FTMSPresent = true;
-
-									ServiceUUID = FTMSUUID;
-									CharacteristicUUID = "00002ad2-0000-1000-8000-00805f9b34fb";
-									HandleFTMSSetup();
-									break; // we've found FTMS so no point in continuing
-									// TODO: Maybe check for the bike power characteristic as well?
-								}
+								ServiceUUID = FTMSUUID;
+								CharacteristicUUID = "00002ad2-0000-1000-8000-00805f9b34fb";
+								HandleFTMSSetup();
+								break; // we've found FTMS so no point in continuing
+								// TODO: Maybe check for the bike power characteristic as well?
 							}
+						}
 
-	
+						// also handle CSC setup here
+
+						// TODO add error check for when not present
+						PeripheralToConnect->notify(CSCServiceUUID, CSCCharacteristicUUID, [this](SimpleBLE::ByteArray payload) {ReceieveCadenceNotification(payload); });
 					}
 
 
+			
 					// update connection state and device information
 					switch (RequestedConnection.DeviceType)
 					{
 					case EBluetoothConnectionDevice::FRAME:
 						FrameDetails.Address = PeripheralToConnect->address().c_str();
 						FrameDetails.ID = PeripheralToConnect->identifier().c_str();
+
+						
+
 						break;
 					case EBluetoothConnectionDevice::TRAINER:
 						TrainerDetails.Address = PeripheralToConnect->address().c_str();
@@ -873,6 +960,9 @@ uint32 BikeBluetoothInput::Run()
 
 
 					HandleNotificationSetup(PeripheralToConnect, ServiceUUID, CharacteristicUUID, Callback);
+
+					// setup a callback for when this device disconnects
+					PeripheralToConnect->set_callback_on_disconnected([this, DeviceType = RequestedConnection.DeviceType]() {HandleDeviceDisconnection(DeviceType);});
 				}
 			}
 		 }
