@@ -313,6 +313,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	float CalculateMaxPower() const;
 
+
+	UFUNCTION(BlueprintCallable)
+	void ReconnectToDevice(EBluetoothConnectionDevice Device); // will reconnect to the device passed in, assumes device is still available, will need to test with what happens when it's not
 private:
 	TArray<unsigned short> EventTimes;
 	TArray<unsigned short> RevolutionCounts;

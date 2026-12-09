@@ -73,6 +73,10 @@ public:
 	FString GetConnectedTrainerAddress() const;
 	FString GetConnectedHRMonitorAddress() const;
 
+
+	// This will be called from game instance to reconnect to a disconnected device, might be super bad as we don't know if it's available still eek
+	void RequestDeviceReconnection(EBluetoothConnectionDevice DeviceType);
+
 private:
 	FThreadSafeBool bRunThread = false;
 
@@ -103,6 +107,10 @@ private:
 	FThreadSafeBool ResistanceControlSupported = false;
 	FThreadSafeBool RequestedGearChange = false;
 
+
+	FThreadSafeBool RequestedReconnection = false;
+	EBluetoothConnectionDevice RequestedReconnectionDeviceType;
+	FString RequestedReconnectionDeviceAddress;
 
 	// csc stuff
 
@@ -154,6 +162,7 @@ private:
 	// e.g. might be able to just reconnect to the trainer or hr monitor but not sure about the controller
 	void HandleDeviceDisconnection(EBluetoothConnectionDevice DeviceType);
 
+
 	// check and handle if already connected to a device, does not account for trying to connect to the same device, specifically used when a device acually makes it into the connection queue
 	void HandleExistingConnection(SimpleBLE::Peripheral* Peripheral, EBluetoothConnectionDevice DeviceType);
 
@@ -163,7 +172,6 @@ private:
 
 	// used to check if any device is in the process of connecting, does what it says on the tin
 	bool CheckAnyDeviceConnecting();
-
 
 	void UpdateDeviceState(EBluetoothConnectionDevice DeviceType, EBluetoothConnectionState ConnectionState);
 

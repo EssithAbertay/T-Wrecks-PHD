@@ -650,3 +650,9 @@ float UBikeGameInstance::CalculateMaxPower() const
 	return CalculatedMaxPower;
 }
 
+void UBikeGameInstance::ReconnectToDevice(EBluetoothConnectionDevice Device)
+{
+	// TODO: make sure this scans and finds if that device is still available!!!!!
+	BluetoothTask->RequestDeviceReconnection(Device);
+}
+

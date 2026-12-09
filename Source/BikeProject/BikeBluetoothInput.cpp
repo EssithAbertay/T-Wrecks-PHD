@@ -319,6 +319,8 @@ bool BikeBluetoothInput::ConnectToPeripheral(SimpleBLE::Peripheral* PeripheralTo
 
 	UE_LOG(LogTemp, Warning, TEXT("Connecting to peripheral: %s"), *DeviceID);
 
+
+	// handle timeouts
 	PeripheralToConnect->connect();
 
 	UE_LOG(LogTemp, Warning, TEXT("Connected!"));
@@ -670,6 +672,28 @@ void BikeBluetoothInput::HandleDeviceDisconnection(EBluetoothConnectionDevice De
 	// TODO: just handle reconnection here? the error won't happen in game so idk
 }
 
+void BikeBluetoothInput::RequestDeviceReconnection(EBluetoothConnectionDevice DeviceType)
+{
+	RequestScanStart();
+	RequestedReconnection = true;
+	RequestedReconnectionDeviceType = DeviceType;
+
+	switch (DeviceType)
+	{
+	case EBluetoothConnectionDevice::FRAME:
+		RequestedReconnectionDeviceAddress = FrameDetails.Address;
+		break;
+	case EBluetoothConnectionDevice::TRAINER:
+		RequestedReconnectionDeviceAddress = TrainerDetails.Address;
+		break;
+	case EBluetoothConnectionDevice::HEARTRATE:
+		RequestedReconnectionDeviceAddress = HRDetails.Address;
+		break;
+	default:
+		break;
+	}
+}
+
 void BikeBluetoothInput::HandleExistingConnection(SimpleBLE::Peripheral* Peripheral, EBluetoothConnectionDevice DeviceType)
 {
 	if (Peripheral->initialized() && Peripheral->is_connected())
@@ -716,46 +740,62 @@ bool BikeBluetoothInput::Init()
 
 		EBluetoothConnectionDevice DeviceType;
 
-		// this will cause an issue if we recieve a device before one has connected
-		// Check if this device was on the reconnection list, if so set up autoconnection
-		if (CheckReconnect(DeviceAddress, DeviceType))
+		if (RequestedReconnection)
 		{
-			// TODO SKIP THIS ADDITION TO THE MAP, IT FEELS REALLY UGLY AND IS VERY MUCH BAND AID, only reason it works is because otherwise the connectperipheral function will fail on search
-			ClassifiedPeripherals.insert(std::make_pair(Peripheral.address(), Peripheral));
-
-			// add this device to the device connection lists
-			AsyncTask(ENamedThreads::GameThread, [this, DeviceID, DeviceType, DeviceAddress]()
+			if (ClassifyPeripheral(Peripheral, DeviceType))
 			{
-				GameInstanceRef->BroadcastNewDevice(DeviceID, DeviceType, DeviceAddress); 
-			});
-
-			RequestConnection(DeviceAddress, DeviceType);
+				if (DeviceType == RequestedReconnectionDeviceType && DeviceAddress == RequestedReconnectionDeviceAddress)
+				{
+					RequestConnection(DeviceAddress, DeviceType);
+					RequestedReconnection = false;
+					RequestScanStop();
+				}
+			}
 		}
 		else
 		{
-			if (Peripheral.is_connectable() && DeviceID != "") // if connectable and has an actual name, all our intended devices have IDs so can filter out others for sake of ease of use
+			
+			// this will cause an issue if we recieve a device before one has connected
+			// Check if this device was on the reconnection list, if so set up autoconnection
+			if (CheckReconnect(DeviceAddress, DeviceType))
 			{
-				//UE_LOG(
-				//	LogTemp,
-				//	Warning,
-				//	TEXT("SCAN FOUND Callback! Device: %s"),
-				//	*DeviceID
-				//);
+				// TODO SKIP THIS ADDITION TO THE MAP, IT FEELS REALLY UGLY AND IS VERY MUCH BAND AID, only reason it works is because otherwise the connectperipheral function will fail on search
+				ClassifiedPeripherals.insert(std::make_pair(Peripheral.address(), Peripheral));
 
-				// check if we can classify this peripheral, if we can then do so, otherwise add it to the list to attempt to reclassify later
-				if (ClassifyPeripheral(Peripheral, DeviceType))
+				// add this device to the device connection lists
+				AsyncTask(ENamedThreads::GameThread, [this, DeviceID, DeviceType, DeviceAddress]()
 				{
-					ClassifiedPeripherals.insert(std::make_pair(Peripheral.address(), Peripheral));
+					GameInstanceRef->BroadcastNewDevice(DeviceID, DeviceType, DeviceAddress);
+				});
 
-					// since the device was classified we can send it to the relevant device section
-					AsyncTask(ENamedThreads::GameThread, [this, DeviceID, DeviceType, DeviceAddress]()
+				RequestConnection(DeviceAddress, DeviceType);
+			}
+			else
+			{
+				if (Peripheral.is_connectable() && DeviceID != "") // if connectable and has an actual name, all our intended devices have IDs so can filter out others for sake of ease of use
+				{
+					//UE_LOG(
+					//	LogTemp,
+					//	Warning,
+					//	TEXT("SCAN FOUND Callback! Device: %s"),
+					//	*DeviceID
+					//);
+
+					// check if we can classify this peripheral, if we can then do so, otherwise add it to the list to attempt to reclassify later
+					if (ClassifyPeripheral(Peripheral, DeviceType))
 					{
-						GameInstanceRef->BroadcastNewDevice(DeviceID, DeviceType, DeviceAddress); 
-					});
-				}
-				else
-				{
-					PendingPeripherals.insert(std::make_pair(Peripheral.address().c_str(), Peripheral));
+						ClassifiedPeripherals.insert(std::make_pair(Peripheral.address(), Peripheral));
+
+						// since the device was classified we can send it to the relevant device section
+						AsyncTask(ENamedThreads::GameThread, [this, DeviceID, DeviceType, DeviceAddress]()
+							{
+								GameInstanceRef->BroadcastNewDevice(DeviceID, DeviceType, DeviceAddress);
+							});
+					}
+					else
+					{
+						PendingPeripherals.insert(std::make_pair(Peripheral.address().c_str(), Peripheral));
+					}
 				}
 			}
 		}
@@ -769,30 +809,46 @@ bool BikeBluetoothInput::Init()
 		FString DeviceID = UTF8_TO_TCHAR(id.c_str());
 		FString DeviceAddress = UTF8_TO_TCHAR(address.c_str());
 
-		auto PendingIt = PendingPeripherals.find(Peripheral.address());
-		if (PendingIt != PendingPeripherals.end()) // if this device is in the pending list, then we can check it again
+		EBluetoothConnectionDevice DeviceType;
+
+		if (RequestedReconnection)
 		{
-			//UE_LOG(
-			//	LogTemp,
-			//	Warning,
-			//	TEXT("Updated Callback! Device: %s"),
-			//	*DeviceID
-			//);
-
-			EBluetoothConnectionDevice DeviceType;
-
-			// attempt to reclassify the peripheral
 			if (ClassifyPeripheral(Peripheral, DeviceType))
 			{
-				// if the peripheral could now be found, move it to the classified peripheral map and remove from pending
-				ClassifiedPeripherals.emplace(PendingIt->first, std::move(PendingIt->second));
-				PendingPeripherals.erase(PendingIt);
-
-				// now that it's been classified add the peripheral to the relevant device list
-				AsyncTask(ENamedThreads::GameThread, [this, DeviceID, DeviceType, DeviceAddress]()
+				if (DeviceType == RequestedReconnectionDeviceType && DeviceAddress == RequestedReconnectionDeviceAddress)
 				{
-					GameInstanceRef->BroadcastNewDevice(DeviceID, DeviceType, DeviceAddress);
-				});
+					RequestConnection(DeviceAddress, DeviceType);
+					RequestedReconnection = false;
+					RequestScanStop();
+				}
+			}
+		}
+		else
+		{
+			auto PendingIt = PendingPeripherals.find(Peripheral.address());
+			if (PendingIt != PendingPeripherals.end()) // if this device is in the pending list, then we can check it again
+			{
+				//UE_LOG(
+				//	LogTemp,
+				//	Warning,
+				//	TEXT("Updated Callback! Device: %s"),
+				//	*DeviceID
+				//);
+
+			
+				// attempt to reclassify the peripheral
+				if (ClassifyPeripheral(Peripheral, DeviceType))
+				{
+					// if the peripheral could now be found, move it to the classified peripheral map and remove from pending
+					ClassifiedPeripherals.emplace(PendingIt->first, std::move(PendingIt->second));
+					PendingPeripherals.erase(PendingIt);
+
+					// now that it's been classified add the peripheral to the relevant device list
+					AsyncTask(ENamedThreads::GameThread, [this, DeviceID, DeviceType, DeviceAddress]()
+						{
+							GameInstanceRef->BroadcastNewDevice(DeviceID, DeviceType, DeviceAddress);
+						});
+				}
 			}
 		}
 	});
