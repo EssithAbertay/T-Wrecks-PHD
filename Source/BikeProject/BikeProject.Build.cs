@@ -7,6 +7,8 @@ public class BikeProject : ModuleRules
 {
 	public BikeProject(ReadOnlyTargetRules Target) : base(Target)
 	{
+		bEnableExceptions = true;
+
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "ApexDestruction", "Networking", "Sockets", "UMG", "SimpleBLE" });

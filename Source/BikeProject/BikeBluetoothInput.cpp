@@ -319,12 +319,18 @@ bool BikeBluetoothInput::ConnectToPeripheral(SimpleBLE::Peripheral* PeripheralTo
 
 	UE_LOG(LogTemp, Warning, TEXT("Connecting to peripheral: %s"), *DeviceID);
 
-
 	// handle timeouts
-	PeripheralToConnect->connect();
+	try
+	{
+		PeripheralToConnect->connect();
+		UE_LOG(LogTemp, Warning, TEXT("Connected!"));
 
-	UE_LOG(LogTemp, Warning, TEXT("Connected!"));
-
+	}
+	catch (const std::exception&)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Failed to connect to peripheral!"));
+		return false;
+	}
 
 	for (SimpleBLE::Service& service : PeripheralToConnect->services())
 		{
@@ -800,7 +806,6 @@ bool BikeBluetoothInput::Init()
 			}
 		}
 	});
-
 	Adapter.set_callback_on_scan_updated([&](SimpleBLE::Peripheral Peripheral)
 	{
 		std::string id = Peripheral.identifier();
@@ -845,13 +850,14 @@ bool BikeBluetoothInput::Init()
 
 					// now that it's been classified add the peripheral to the relevant device list
 					AsyncTask(ENamedThreads::GameThread, [this, DeviceID, DeviceType, DeviceAddress]()
-						{
-							GameInstanceRef->BroadcastNewDevice(DeviceID, DeviceType, DeviceAddress);
-						});
+					{
+						GameInstanceRef->BroadcastNewDevice(DeviceID, DeviceType, DeviceAddress);
+					});
 				}
 			}
 		}
 	});
+
 
     return true;
 }
@@ -956,69 +962,69 @@ uint32 BikeBluetoothInput::Run()
 
 				HandleExistingConnection(PeripheralToConnect, RequestedConnection.DeviceType); // check if this device is already connected, if so disconnect it
 
-				ConnectToPeripheral(PeripheralToConnect, RequestedConnection.Address);
-
-				if (PeripheralToConnect->is_connected()) // once we've connected to the device
+				if (ConnectToPeripheral(PeripheralToConnect, RequestedConnection.Address))
 				{
-					// for the trainer, we want to connect to FTMS, if the device does not have FTMS then we will use PMS as a fallback!
-					if (RequestedConnection.DeviceType == EBluetoothConnectionDevice::TRAINER)
+					if (PeripheralToConnect->is_connected()) // once we've connected to the device, this feels kinda redundant
 					{
-						// check for FTMS
-						std::string FTMSUUID = "00001826-0000-1000-8000-00805f9b34fb";
-						FTMSPresent = false;
-						UE_LOG(LogTemp, Warning, TEXT("LOOKING FOR FTMS"))
-						for (SimpleBLE::Service& service : PeripheralToConnect->services())
+						// for the trainer, we want to connect to FTMS, if the device does not have FTMS then we will use PMS as a fallback!
+						if (RequestedConnection.DeviceType == EBluetoothConnectionDevice::TRAINER)
 						{
+							// check for FTMS
+							std::string FTMSUUID = "00001826-0000-1000-8000-00805f9b34fb";
+							FTMSPresent = false;
+							UE_LOG(LogTemp, Warning, TEXT("LOOKING FOR FTMS"))
+								for (SimpleBLE::Service& service : PeripheralToConnect->services())
+								{
+									if (service.uuid() == FTMSUUID)
+									{
+										UE_LOG(LogTemp, Warning, TEXT("FTMS FOUND!"));
+										FTMSPresent = true;
 
-							if (service.uuid() == FTMSUUID)
-							{
-								UE_LOG(LogTemp, Warning, TEXT("FTMS FOUND!"));
-								FTMSPresent = true;
+										ServiceUUID = FTMSUUID;
+										CharacteristicUUID = "00002ad2-0000-1000-8000-00805f9b34fb";
+										HandleFTMSSetup();
+										break; // we've found FTMS so no point in continuing
+										// TODO: Maybe check for the bike power characteristic as well?
+									}
+								}
 
-								ServiceUUID = FTMSUUID;
-								CharacteristicUUID = "00002ad2-0000-1000-8000-00805f9b34fb";
-								HandleFTMSSetup();
-								break; // we've found FTMS so no point in continuing
-								// TODO: Maybe check for the bike power characteristic as well?
-							}
+							// also handle CSC setup here
+
+							// TODO add error check for when not present
+							PeripheralToConnect->notify(CSCServiceUUID, CSCCharacteristicUUID, [this](SimpleBLE::ByteArray payload) {ReceieveCadenceNotification(payload); });
 						}
 
-						// also handle CSC setup here
+						// update connection state and device information
+						switch (RequestedConnection.DeviceType)
+						{
+						case EBluetoothConnectionDevice::FRAME:
+							FrameDetails.Address = PeripheralToConnect->address().c_str();
+							FrameDetails.ID = PeripheralToConnect->identifier().c_str();
+							break;
+						case EBluetoothConnectionDevice::TRAINER:
+							TrainerDetails.Address = PeripheralToConnect->address().c_str();
+							TrainerDetails.ID = PeripheralToConnect->identifier().c_str();
+							break;
+						case EBluetoothConnectionDevice::HEARTRATE:
+							HRDetails.Address = PeripheralToConnect->address().c_str();
+							HRDetails.ID = PeripheralToConnect->identifier().c_str();
+						default:
+							break;
+						}
 
-						// TODO add error check for when not present
-						PeripheralToConnect->notify(CSCServiceUUID, CSCCharacteristicUUID, [this](SimpleBLE::ByteArray payload) {ReceieveCadenceNotification(payload); });
+						UpdateDeviceState(RequestedConnection.DeviceType, EBluetoothConnectionState::CONNECTED);
+
+
+						HandleNotificationSetup(PeripheralToConnect, ServiceUUID, CharacteristicUUID, Callback);
+
+						// setup a callback for when this device disconnects
+						PeripheralToConnect->set_callback_on_disconnected([this, DeviceType = RequestedConnection.DeviceType]() {HandleDeviceDisconnection(DeviceType); });
 					}
-
-
-			
-					// update connection state and device information
-					switch (RequestedConnection.DeviceType)
-					{
-					case EBluetoothConnectionDevice::FRAME:
-						FrameDetails.Address = PeripheralToConnect->address().c_str();
-						FrameDetails.ID = PeripheralToConnect->identifier().c_str();
-
-						
-
-						break;
-					case EBluetoothConnectionDevice::TRAINER:
-						TrainerDetails.Address = PeripheralToConnect->address().c_str();
-						TrainerDetails.ID = PeripheralToConnect->identifier().c_str();
-						break;
-					case EBluetoothConnectionDevice::HEARTRATE:
-						HRDetails.Address = PeripheralToConnect->address().c_str();
-						HRDetails.ID = PeripheralToConnect->identifier().c_str();
-					default:
-						break;
-					}
-
-					UpdateDeviceState(RequestedConnection.DeviceType, EBluetoothConnectionState::CONNECTED);
-
-
-					HandleNotificationSetup(PeripheralToConnect, ServiceUUID, CharacteristicUUID, Callback);
-
-					// setup a callback for when this device disconnects
-					PeripheralToConnect->set_callback_on_disconnected([this, DeviceType = RequestedConnection.DeviceType]() {HandleDeviceDisconnection(DeviceType);});
+				}
+				else
+				{
+					UE_LOG(LogTemp, Warning, TEXT("Peripheral Connection Failed, Try again later"));
+					UpdateDeviceState(RequestedConnection.DeviceType, EBluetoothConnectionState::FAIL);
 				}
 			}
 		 }

@@ -294,7 +294,7 @@ FString UBikeLoginInstanceSubsystem::RandomDinosaur()
 
 bool UBikeLoginInstanceSubsystem::LoadAdjectives()
 {
-    FString FilePath = FPaths::ProjectDir() + TEXT("Adjectives.txt");
+    FString FilePath = FPaths::ProjectDir() + TEXT("Content/DinoNames/Adjectives.txt");
 
     if (FFileHelper::LoadFileToStringArray(Adjectives, *FilePath))
     {
@@ -307,7 +307,7 @@ bool UBikeLoginInstanceSubsystem::LoadAdjectives()
 
 bool UBikeLoginInstanceSubsystem::LoadDinosaurs()
 {
-    FString FilePath = FPaths::ProjectDir() + TEXT("Dinosaurs.txt");
+    FString FilePath = FPaths::ProjectDir() + TEXT("Content/DinoNames/Dinosaurs.txt");
 
     if (FFileHelper::LoadFileToStringArray(Dinosaurs, *FilePath))
     {

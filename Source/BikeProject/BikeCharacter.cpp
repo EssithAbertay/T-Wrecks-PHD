@@ -228,7 +228,7 @@ void ABikeCharacter::MoveNewLane_Implementation(float DeltaTime)
 				NewHorizontalPos = BikeLanes->MoveCenter(true, DeltaTime, GetActorLocation());
 				PowerLane = 1;
 			}
-			else
+			else if (CURRENTPOWER > (UPPERPOWER * LaneBuffer))
 			{
 				if (PowerLane == 1) NewHorizontalPos = BikeLanes->MoveRight(true, DeltaTime); // only move right when there is space
 				PowerLane = 2;
@@ -236,8 +236,11 @@ void ABikeCharacter::MoveNewLane_Implementation(float DeltaTime)
 		}
 		else if (CURRENTPOWER > MIDDLEPOWER)
 		{
-			if (PowerLane != 1) NewHorizontalPos = BikeLanes->MoveCenter(true, DeltaTime, GetActorLocation());
-			PowerLane = 1;
+			if (CURRENTPOWER > (MIDDLEPOWER * LaneBuffer))
+			{
+				if (PowerLane != 1) NewHorizontalPos = BikeLanes->MoveCenter(true, DeltaTime, GetActorLocation());
+				PowerLane = 1;
+			}
 		}
 		else
 		{

@@ -18,7 +18,8 @@ enum class EBluetoothConnectionState : uint8
 	DISCONNECTED UMETA(DisplayName = "Disconnected"),
 	QUEUED UMETA(DisplayName = "Queued"),
 	CONNECTED UMETA(DisplayName = "Connected"),
-	CONNECTING UMETA(DisplayName = "Connecting")
+	CONNECTING UMETA(DisplayName = "Connecting"),
+	FAIL UMETA(DisplayName = "Failed"),
 };
 
 UENUM(BlueprintType)

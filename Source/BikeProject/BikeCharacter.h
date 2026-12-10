@@ -118,6 +118,9 @@ protected:
 	float ScoreCooldown = 0;
 	UPROPERTY()
 	float ScoreCooldownMax = 0.2;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float LaneBuffer = 1.1; // 0.1 default, but will be set in bp! between 1 and 2
 public:	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;

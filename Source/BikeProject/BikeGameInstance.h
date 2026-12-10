@@ -311,7 +311,7 @@ public:
 
 
 	UFUNCTION(BlueprintCallable)
-	float CalculateMaxPower() const;
+	float CalculateMaxPower(float StageMaxPower) const;
 
 
 	UFUNCTION(BlueprintCallable)

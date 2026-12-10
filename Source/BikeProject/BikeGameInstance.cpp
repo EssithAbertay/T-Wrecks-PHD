@@ -639,13 +639,23 @@ float UBikeGameInstance::GetCadencePercent() const
 	return (MaxCadence / AverageGameCadence) * 100;
 }
 
-float UBikeGameInstance::CalculateMaxPower() const
+float UBikeGameInstance::CalculateMaxPower(float StageMaxPower) const
 {
-	// TODO: update this and check it works haha
+	constexpr float MaxPowerWeight = 0.4f;
 
-	float CalculatedMaxPower;
+	const float CadencePower = GetCadencePercent();
+	const float AverageBTPower = AverageGameBluetoothPower;
 
-	CalculatedMaxPower = (AverageGameBluetoothPower / 100) * GetCadencePercent();
+	const float CalculatedMaxPower = StageMaxPower * MaxPowerWeight;
+
+	UE_LOG(LogTemp, Log,
+		TEXT("MAX POWER DEBUG | StageMaxPower: %f W | Weight: %f | Cadence Power: %f | Average BT Power: %f W | Calculated Max Power: %f W"),
+		StageMaxPower,
+		MaxPowerWeight,
+		CadencePower,
+		AverageBTPower,
+		CalculatedMaxPower
+	);
 
 	return CalculatedMaxPower;
 }
