@@ -326,9 +326,10 @@ bool BikeBluetoothInput::ConnectToPeripheral(SimpleBLE::Peripheral* PeripheralTo
 		UE_LOG(LogTemp, Warning, TEXT("Connected!"));
 
 	}
-	catch (const std::exception&)
+	catch (const std::exception& e)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Failed to connect to peripheral!"));
+		UE_LOG(LogTemp, Warning, TEXT("Failed to connect to peripheral! Exception: %s"),UTF8_TO_TCHAR(e.what()));	
+		
 		return false;
 	}
 
