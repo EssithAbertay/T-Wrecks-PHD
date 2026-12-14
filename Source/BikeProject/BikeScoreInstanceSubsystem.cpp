@@ -70,7 +70,7 @@ void UBikeScoreInstanceSubsystem::IncrementScore(EScoringType Type)
 		break;
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("Scoring type: %s"),*UEnum::GetValueAsString(Type));
+	//UE_LOG(LogTemp, Warning, TEXT("Scoring type: %s"),*UEnum::GetValueAsString(Type));
 
 	SetScore(CurrentScore + Increment);
 	ScoreChangedSignal.Broadcast(CurrentScore, Increment, Type);
