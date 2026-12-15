@@ -23,6 +23,14 @@ enum EBossState{
 	BSE_Defeated		UMETA(DisplayName = "Defeated"),
 };
 
+UENUM(BlueprintType)
+enum class EBossAttackPhase : uint8
+{
+	RANDOM UMETA(DisplayName = "Random attack pattern"),
+	PATTERNONE UMETA(DisplayName = "Attack pattern 1"),
+	PATTERNTWO UMETA(DisplayName = "Attack pattern 2"),
+};
+
 UCLASS()
 class BIKEPROJECT_API ABikeBoss : public APawn
 {
@@ -100,6 +108,37 @@ protected:
 	bool LaneChange;
 
 	
+	// Boss was formerly controlled by reading a long string, now changed to use different phases
+	UPROPERTY()
+	int NextLaneToAttack;
+
+	UPROPERTY()
+	float DecisionTimer = 0;
+
+	UPROPERTY(EditAnywhere)
+	float DecisionTimerMaxCD = 1;
+
+	// phase tracking
+	UPROPERTY()
+    EBossAttackPhase CurrentAttackPhase;
+	int32 PhaseCounter = 0;
+	int32 MaxPhaseCounter = 24;
+	int32 MinesDropped = 0;
+	int32 MaxMinesDropped = 80;
+
+
+	// variables for patterns
+	
+	int32 HitCounter = 0;
+
+	// pattern one
+	int32 MaxHitCounterP1 = 3;
+
+	// pattern two
+	int32 MaxHitCounterP2 = 2;
+
+
+
 	//If this is a tutorial boss, we have a multiplier to control how strong the target power should be
 	UPROPERTY(EditAnywhere)
 	float TutorialPowerMultiplier = 0.5f;
@@ -108,7 +147,7 @@ protected:
 	virtual void BeginPlay() override;
 
 	UFUNCTION()
-		void Movement();
+	void Movement();
 
 public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable)
@@ -147,5 +186,15 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	EBossState GetBossEnum() const;
+
+
+	
+	void ChangeAttackPhase();
+
+	int PhaseRandomLaneSelect();
+	int PhasePatternOneLaneSelect();
+	int PhasePatternTwoLaneSelect();
+
+	void HandleAttackLaneMovement();
 
 };

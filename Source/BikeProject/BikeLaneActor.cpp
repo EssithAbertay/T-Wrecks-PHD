@@ -74,7 +74,10 @@ void ABikeLaneActor::Rotate(float Rotation, FVector CenterPoint, FVector DinoPos
 
 FVector ABikeLaneActor::MoveLeft(bool NewMove, float DeltaTime)
 {
-	if (NewMove) LerpAlpha = 0;
+	if (NewMove) 
+	{ 
+		LerpAlpha = 0; 
+	}
 
 	LerpAlpha += DeltaTime * LaneSpeed;
 	LerpAlpha = FMath::Clamp(LerpAlpha, 0.f, 1.f);
@@ -90,7 +93,10 @@ FVector ABikeLaneActor::MoveCenter(bool NewMove, float DeltaTime, FVector DinoPo
 	float LeftDistance = FVector(DinoPos - LeftLane->GetComponentLocation()).Size();
 	float RightDistance = FVector(DinoPos - RightLane->GetComponentLocation()).Size();
 
-	if (NewMove) LerpAlpha = 0;
+	if (NewMove)
+	{
+		LerpAlpha = 0;
+	}
 
 	LerpAlpha += DeltaTime * LaneSpeed;
 	LerpAlpha = FMath::Clamp(LerpAlpha, 0.f, 1.f);
@@ -98,13 +104,15 @@ FVector ABikeLaneActor::MoveCenter(bool NewMove, float DeltaTime, FVector DinoPo
 	FVector NewPos = GetActorLocation();
 	if (LeftDistance < RightDistance) NewPos = FMath::Lerp(LeftLane->GetComponentLocation(), GetActorLocation(), LerpAlpha);
 	else NewPos = FMath::Lerp(RightLane->GetComponentLocation(), GetActorLocation(), LerpAlpha);
-
 	return NewPos;
 }
 
 FVector ABikeLaneActor::MoveRight(bool NewMove, float DeltaTime)
 {
-	if (NewMove) LerpAlpha = 0;
+	if (NewMove)
+	{
+		LerpAlpha = 0;
+	}
 
 	LerpAlpha += DeltaTime * LaneSpeed;
 	LerpAlpha = FMath::Clamp(LerpAlpha, 0.f, 1.f);

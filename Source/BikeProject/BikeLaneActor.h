@@ -23,16 +23,19 @@ public:
 
 protected:
 	UPROPERTY(EditAnywhere)
-		USphereComponent* CenterLane;
+	USphereComponent* CenterLane;
 	UPROPERTY(EditAnywhere)
-		USphereComponent* LeftLane;
+	USphereComponent* LeftLane;
 	UPROPERTY(EditAnywhere)
-		USphereComponent* RightLane;
+	USphereComponent* RightLane;
 
 	UPROPERTY()
-		float LerpAlpha;
+	FVector StartPosition;
+	UPROPERTY()
+	float LerpAlpha;
 	UPROPERTY(EditAnywhere)
-		float LaneSpeed;
+	float LaneSpeed;
+
 
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;

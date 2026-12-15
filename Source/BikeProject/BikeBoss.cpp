@@ -40,6 +40,10 @@ ABikeBoss::ABikeBoss()
 	Cooldown = 0.f;
 	ObstacleCurrent = -1;
 	ObstacleTick = 0.f;
+
+
+	CurrentAttackPhase = EBossAttackPhase::RANDOM;
+	NextLaneToAttack = 1; // Start by attacking middle lane every time!
 }
 
 void ABikeBoss::InitValues_Implementation(ABikeCharacter* NewPtr, int NewHealth, float NewSeconds, float NewMultiplier, float DeltaTime, bool TutorialBoss)
@@ -180,73 +184,215 @@ void ABikeBoss::Tick(float DeltaTime)
 			break;
 
 		case BSE_Attacking:
-			if (ObstacleTick == 0.f)
+			// how to do the boss phases?
+			// part 1, check if changing lane, is true then continue lane change
+
+			if (LaneChange)
 			{
-				if (ObstacleCurrent == -1)
+				switch (CurrentLane) // continue the move to whatever lane boss is going to
 				{
-					if (ObstacleStringTemp.Len() > 0)
+				case 0:
+					NewHorizontalPos = BikeLanes->MoveLeft(false, DeltaTime);
+					break;
+				case 1:
+					NewHorizontalPos = BikeLanes->MoveCenter(false, DeltaTime, GetActorLocation());
+					break;
+				case 2:
+					NewHorizontalPos = BikeLanes->MoveRight(false, DeltaTime);
+					break;
+				default:
+					break;
+				}
+				LaneChange = !BikeLanes->IsFinishedMove(); // check if the boss has reached the lane yet
+			}
+			else // part 2, if not currently changing lane, then setup next move
+			{
+
+				if (CurrentLane == NextLaneToAttack) // check if the boss is currently in the lane to attack
+				{
+					DecisionTimer += DeltaTime;
+
+
+					// try this with a special attack timer instead of overall decision
+					if (DecisionTimer >= DecisionTimerMaxCD)
 					{
-						ObstacleCurrent = FCString::Atoi(*(ObstacleStringTemp.Left(1)));
-						ObstacleStringTemp.RemoveAt(0);
-						if (ObstacleCurrent == 3) ObstacleTick = ObstacleMaxTick;
-						else if (CurrentLane != ObstacleCurrent)
+						DecisionTimer = 0;
+						// boss makes a new decision now, whether to attack or to move
+
+						// Spawn a mine
+						SpawnMine();
+						MinesDropped++;
+						// Should check if changing phase here
+						// If (changing phase) ChangePhaseFunction();
+						// somethin like that
+						
+
+						// check if we've spawned enough mines
+
+						if (MinesDropped >= MaxMinesDropped)
 						{
-							switch (ObstacleCurrent)
-							{
-							case 0:
-								NewHorizontalPos = BikeLanes->MoveLeft(true, DeltaTime);
-								CurrentLane = 0;
-								break;
-							case 1:
-								NewHorizontalPos = BikeLanes->MoveCenter(true, DeltaTime, GetActorLocation());
-								CurrentLane = 1;
-								break;
-							case 2:
-								NewHorizontalPos = BikeLanes->MoveRight(true, DeltaTime);
-								CurrentLane = 2;
-								break;
-							default:
-								break;
-							}
-							LaneChange = !BikeLanes->IsFinishedMove();
+							// prepare boss to be attacked
+							CurrentAttackPower = 0;
+							CurrentTime = 0;
+							
+							// make sure mines behind the player are despawned
+							ChangeState(BSE_Despawning);
+							
+							// change the player state to boss charge, where they charge a sprint
+							PlayerControllerPtr->SetMoveEnum(PME_BossCharge, DeltaTime);
+							break;
 						}
-						else SpawnMine();
-					}
-					else
-					{
-						ObstacleCurrent = -1;
-						CurrentAttackPower = 0;
-						CurrentTime = 0;
-						ChangeState(BSE_Despawning);
-						PlayerControllerPtr->SetMoveEnum(PME_BossCharge, DeltaTime);
+
+						PhaseCounter++;
+						if (PhaseCounter >= MaxPhaseCounter) ChangeAttackPhase();
+
+						// Determine the next lane to attack
+						switch (CurrentAttackPhase)
+						{
+						case EBossAttackPhase::RANDOM:
+							NextLaneToAttack = PhaseRandomLaneSelect();
+							break;
+						case EBossAttackPhase::PATTERNONE:
+							NextLaneToAttack = PhasePatternOneLaneSelect();
+							break;
+						case EBossAttackPhase::PATTERNTWO:
+							NextLaneToAttack = PhasePatternTwoLaneSelect();
+							break;
+						default:
+							break;
+						}
+
 					}
 				}
-				else if (LaneChange)
+				else // otherwise handle moving lane
 				{
-					switch (CurrentLane)
+					switch (NextLaneToAttack)
 					{
-					case 0:
-						NewHorizontalPos = BikeLanes->MoveLeft(false, DeltaTime);
+					case 0:	
+						// move a lane at a time
+						if (CurrentLane == 2)
+						{
+							CurrentLane = 1;
+							NewHorizontalPos = BikeLanes->MoveCenter(true, DeltaTime, GetActorLocation());
+						}
+						else
+						{
+							if (CurrentLane != 0) NewHorizontalPos = BikeLanes->MoveLeft(true, DeltaTime);
+							CurrentLane = 0;
+						}
 						break;
 					case 1:
-						NewHorizontalPos = BikeLanes->MoveCenter(false, DeltaTime, GetActorLocation());
+						if (CurrentLane != 1)NewHorizontalPos = BikeLanes->MoveCenter(true, DeltaTime, GetActorLocation());
+						CurrentLane = 1;	
 						break;
 					case 2:
-						NewHorizontalPos = BikeLanes->MoveRight(false, DeltaTime);
+						// move a lane at a time
+						if (CurrentLane == 0)
+						{
+							CurrentLane = 1;
+							NewHorizontalPos = BikeLanes->MoveCenter(true, DeltaTime, GetActorLocation());
+						}
+						else
+						{
+							if(CurrentLane != 2) NewHorizontalPos = BikeLanes->MoveRight(true, DeltaTime);
+							CurrentLane = 2;
+						}
 						break;
 					default:
 						break;
 					}
-					LaneChange = !BikeLanes->IsFinishedMove();
-				}
-
-				if (BossStateEnum == BSE_Attacking)
-				{
-					if (ObstacleCurrent == 3) ObstacleCurrent = -1;
-					else if (!LaneChange) SpawnMine();
+					LaneChange = !BikeLanes->IsFinishedMove(); // update lane change to represent that boss is moving
 				}
 			}
-			else ObstacleTick = FMath::Clamp(ObstacleTick - DeltaTime, 0.f, ObstacleMaxTick);
+
+			// old boss attack logic
+			//if (ObstacleTick == 0.f)
+			//{
+			//	if (ObstacleCurrent == -1)
+			//	{
+			//		if (ObstacleStringTemp.Len() > 0) // if at least one char in the string
+			//		{
+			//			ObstacleCurrent = FCString::Atoi(*(ObstacleStringTemp.Left(1))); // convert the leftmost characters of count 1 (only take first char) to int
+			//			ObstacleStringTemp.RemoveAt(0); // remove the first character in the string
+			//			if (ObstacleCurrent == 3) ObstacleTick = ObstacleMaxTick; // if the char is a 3 then set the tick to max tick, i.e. delay
+			//			else if (CurrentLane != ObstacleCurrent) // otherwise if the lane the boss is in is wrong, then move to that lane
+			//			{
+			//				switch (ObstacleCurrent)
+			//				{
+			//				case 0:
+			//					NewHorizontalPos = BikeLanes->MoveLeft(true, DeltaTime);
+			//					CurrentLane = 0;
+			//					break;
+			//				case 1:
+			//					NewHorizontalPos = BikeLanes->MoveCenter(true, DeltaTime, GetActorLocation());
+			//					CurrentLane = 1;
+			//					break;
+			//				case 2:
+			//					NewHorizontalPos = BikeLanes->MoveRight(true, DeltaTime);
+			//					CurrentLane = 2;
+			//					break;
+			//				default:
+			//					break;
+			//				}
+			//				LaneChange = !BikeLanes->IsFinishedMove(); // update lane change to represent that boss is moving
+			//			}
+			//			else {
+			//				UE_LOG(LogTemp, Warning, TEXT("Primary Mine Spawn"));
+			//				SpawnMine(); // spawn a mine if everything else is fine
+			//			}
+			//		}
+			//		else // if there is nothing left in the string
+			//		{
+			//			ObstacleCurrent = -1; 
+			//
+			//			// prepare boss to be attacked
+			//			CurrentAttackPower = 0;
+			//			CurrentTime = 0;
+			//
+			//			// make sure mines behind the player are despawned
+			//			ChangeState(BSE_Despawning);
+			//
+			//			// change the player state to boss charge, where they charge a sprint
+			//			PlayerControllerPtr->SetMoveEnum(PME_BossCharge, DeltaTime);
+			//		}
+			//	}
+			//	else if (LaneChange) // if not in the mine spawn branch, then check if currently moving lane
+			//	{
+			//		switch (CurrentLane) // continue the move to whatever lane boss is going to
+			//		{
+			//		case 0:
+			//			NewHorizontalPos = BikeLanes->MoveLeft(false, DeltaTime);
+			//			break;
+			//		case 1:
+			//			NewHorizontalPos = BikeLanes->MoveCenter(false, DeltaTime, GetActorLocation());
+			//			break;
+			//		case 2:
+			//			NewHorizontalPos = BikeLanes->MoveRight(false, DeltaTime);
+			//			break;
+			//		default:
+			//			break;
+			//		}
+			//		LaneChange = !BikeLanes->IsFinishedMove(); // check if the boss has reached the lane yet
+			//	}
+			//
+			//	if (BossStateEnum == BSE_Attacking) // if attacking
+			//	{
+			//		// if current is a delay then next tick enter the attack branch, if not and not currently changing lane, then spawn a mine
+			//		if (ObstacleCurrent == 3) ObstacleCurrent = -1;
+			//
+			//		else if (!LaneChange)
+			//		{
+			//			UE_LOG(LogTemp, Warning, TEXT("Secondary Mine Spawn"));
+			//			SpawnMine();
+			//		}
+			//	}
+			//}
+			//else
+			//{
+			//	ObstacleTick = FMath::Clamp(ObstacleTick - DeltaTime, 0.f, ObstacleMaxTick); // if tick isn't 0 reduce it, clamping at 0
+			//	UE_LOG(LogTemp, Warning, TEXT("Obstacle Tick: %f"), ObstacleTick);
+			//
+			//}
 			break;
 
 		case BSE_Despawning:
@@ -342,7 +488,7 @@ void ABikeBoss::ChangeState_Implementation(EBossState NewState)
 		}
 		break;
 	case BSE_Defeated:
-		GameInstanceRef->SetMaxPower(PlayerControllerPtr->GetPowerLevelMax());
+		GameInstanceRef->SetMaxPower(PlayerControllerPtr->GetPowerLevelMax()); // Why is max power being set in like 3 different places??????????
 		break;
 	default:
 		break;
@@ -399,6 +545,62 @@ int ABikeBoss::GetHealth() const
 EBossState ABikeBoss::GetBossEnum() const
 {
 	return BossStateEnum;
+}
+
+// TODO comeback to this if we don't like having a random phase
+void ABikeBoss::ChangeAttackPhase()
+{
+	int32 Max = StaticEnum<EBossAttackPhase>()->NumEnums() - 1;
+	EBossAttackPhase NewPhase;
+
+	do
+	{
+		NewPhase = static_cast<EBossAttackPhase>(FMath::RandRange(0,static_cast<int32>(Max)));
+	} while (NewPhase == CurrentAttackPhase);
+
+	CurrentAttackPhase = NewPhase;
+}
+
+int ABikeBoss::PhaseRandomLaneSelect()
+{
+	// will return a random lane, maybe make it so that it doesn't return the same 3 times in a row?
+	int LaneToReturn = FMath::RandRange(0, 2);
+	return LaneToReturn;
+}
+
+int ABikeBoss::PhasePatternOneLaneSelect()
+{
+	int LaneToReturn = NextLaneToAttack;
+
+	HitCounter++;
+
+	if (HitCounter >= MaxHitCounterP1)
+	{
+		HitCounter = 0;
+
+		LaneToReturn = (NextLaneToAttack + 1) % 3;
+	}
+
+	return LaneToReturn;
+}
+
+int ABikeBoss::PhasePatternTwoLaneSelect()
+{
+	int LaneToReturn = NextLaneToAttack;
+
+	HitCounter++;
+
+	if (HitCounter >= MaxHitCounterP2)
+	{
+		HitCounter = 0;
+		LaneToReturn = PlayerPtr->GetPowerLane();
+	}
+
+	return LaneToReturn;
+}
+
+void ABikeBoss::HandleAttackLaneMovement()
+{
 }
 
 bool ABikeBoss::OnHit_Implementation()
