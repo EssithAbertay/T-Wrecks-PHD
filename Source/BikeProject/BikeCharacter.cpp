@@ -50,7 +50,7 @@ ABikeCharacter::ABikeCharacter()
 	// Default variables, percents used to be 0.7, 0.5 
 	UpperPercent = 0.7f;
 	MiddlePercent = 0.5f;
-	LowerPercent = 0.3f;
+	LowerPercent = 0.1f; // lower pecent ued to be 0.3, idk why 
 
 	BikeLanes = nullptr;
 	PowerLane = 1;
@@ -297,23 +297,25 @@ float ABikeCharacter::GetPowerPercent() const
 }
 
 // Returns different power values based on Scale input
-float ABikeCharacter::GetRawPower(int Scale) const
+float ABikeCharacter::GetRawPower(EPowerLevels PowerLevel) const
 {
-	switch (Scale)
+	switch (PowerLevel)
 	{
-	case 0:
+	case EPowerLevels::LOWER:
 		return LOWERPOWER;
 		break;
-	case 1:
+	case EPowerLevels::MIDDLE:
 		return MIDDLEPOWER;
 		break;
-	case 2:
+	case EPowerLevels::UPPER:
 		return UPPERPOWER;
 		break;
-	case 3:
+	case EPowerLevels::MAXIMUM:
 		return MAXPOWER;
 		break;
-	case 4:
+	case EPowerLevels::CURRENT:
+		return CURRENTPOWER;
+		break;
 	default:
 		return CURRENTPOWER;
 		break;

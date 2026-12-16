@@ -17,6 +17,18 @@
 
 #include "BikeCharacter.generated.h"
 
+
+UENUM(BlueprintType)
+enum class EPowerLevels : uint8
+{
+	LOWER = 0 UMETA(DisplayName = "Lower Power Requirement", ToolTip = "Power requirement to go into first lane"),
+	MIDDLE = 1 UMETA(DisplayName = "Middle Power Requirement", ToolTip = "Power requirement to go into middle lane"),
+	UPPER = 2 UMETA(DisplayName = "Upper Power Requirement", ToolTip = "Power requirement to go into upper lane"),
+	MAXIMUM = 3 UMETA(DisplayName = "Maximum Power", ToolTip = "Players maximum power generated (actually it's around 40% of it)"),
+	CURRENT = 4 UMETA(DisplayName = "Current Power", ToolTip = "Current player power"),
+};
+
+
 UCLASS()
 class BIKEPROJECT_API ABikeCharacter : public APawn
 {
@@ -140,7 +152,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	float GetPowerPercent() const;
 	UFUNCTION(BlueprintCallable)
-	float GetRawPower(int Scale) const;
+	float GetRawPower(EPowerLevels PowerLevel) const;
 
 	UFUNCTION()
 	void SetCurrentPower(float NewPower);

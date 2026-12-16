@@ -52,7 +52,7 @@ void ABikeBoss::InitValues_Implementation(ABikeCharacter* NewPtr, int NewHealth,
 	Health = NewHealth;
 	TargetSeconds = NewSeconds;
 
-	TargetAttackPower = PlayerPtr->GetRawPower(3) * NewSeconds * NewMultiplier;
+	TargetAttackPower = PlayerPtr->GetRawPower(EPowerLevels::MAXIMUM) * NewSeconds * NewMultiplier;
 
 	if (TutorialBoss)
 	{
@@ -414,7 +414,7 @@ void ABikeBoss::Tick(float DeltaTime)
 			break;
 
 		case BSE_Reloading:
-			CurrentAttackPower += FMath::Clamp(PlayerPtr->GetRawPower(4), 0.f, PlayerPtr->GetRawPower(3)) * DeltaTime;
+			CurrentAttackPower += FMath::Clamp(PlayerPtr->GetRawPower(EPowerLevels::CURRENT), 0.f, PlayerPtr->GetRawPower(EPowerLevels::MAXIMUM)) * DeltaTime;
 			CurrentTime += DeltaTime;
 
 			if (CurrentAttackPower > TargetAttackPower)

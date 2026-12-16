@@ -38,7 +38,7 @@ void ABikeProjectPlayerController::BeginPlay()
 
 	ABikeCharacter* PawnInstanceRef = Cast<ABikeCharacter>(GetPawn());
 	SetViewTarget(PawnInstanceRef);
-	PowerLevelMax = PawnInstanceRef->GetRawPower(3);
+	PowerLevelMax = PawnInstanceRef->GetRawPower(EPowerLevels::MAXIMUM);
 
 	// setting up the ble input 
 	UBikeGameInstance* GameInstanceRef = Cast<UBikeGameInstance>(GetGameInstance());
@@ -96,11 +96,11 @@ void ABikeProjectPlayerController::Tick(float DeltaTime)
 
 			// we need to get the lane that the player "should be in" as otherwise the player will jump around like mad
 
-			if (PawnInstanceRef->GetRawPower(2) < BrakePower) // if should be in lane 2
+			if (PawnInstanceRef->GetRawPower(EPowerLevels::UPPER) < BrakePower) // if should be in lane 2
 			{
 				CurrLane = 2;
 			}
-			else if (PawnInstanceRef->GetRawPower(1) < BrakePower) // if should be in lane 1
+			else if (PawnInstanceRef->GetRawPower(EPowerLevels::MIDDLE) < BrakePower) // if should be in lane 1
 			{
 				CurrLane = 1;
 			}
@@ -109,20 +109,20 @@ void ABikeProjectPlayerController::Tick(float DeltaTime)
 			{
 				if (NumberOfBrakesHeld == 2) // if holding both brakes
 				{
-					int TargetPower = (PawnInstanceRef->GetRawPower(0) + PawnInstanceRef->GetRawPower(1)) / 2; // returns middle power / 2, giving us halfway into left lane, WRONG,
+					int TargetPower = (PawnInstanceRef->GetRawPower(EPowerLevels::LOWER) + PawnInstanceRef->GetRawPower(EPowerLevels::MIDDLE)) / 2; // returns middle power / 2, giving us halfway into left lane, WRONG,
 					BrakeToApply = BrakePower - TargetPower;
 					UE_LOG(LogTemp, Warning, TEXT("2 BRAKES LANE 2"));
 				}
 				else
 				{
-					int TargetPower = (PawnInstanceRef->GetRawPower(1) + PawnInstanceRef->GetRawPower(2)) / 2; // returns upper power / 2, giving us halfway into left lane
+					int TargetPower = (PawnInstanceRef->GetRawPower(EPowerLevels::MIDDLE) + PawnInstanceRef->GetRawPower(EPowerLevels::UPPER)) / 2; // returns upper power / 2, giving us halfway into left lane
 					BrakeToApply = BrakePower - TargetPower;
 					UE_LOG(LogTemp, Warning, TEXT("1 BRAKES LANE 2"));
 				}
 			}
 			else if (CurrLane == 1) // if in the middle lane
 			{
-				int TargetPower = (PawnInstanceRef->GetRawPower(0) + PawnInstanceRef->GetRawPower(1)) / 2; // returns middle power / 2, giving us halfway into left lane
+				int TargetPower = (PawnInstanceRef->GetRawPower(EPowerLevels::LOWER) + PawnInstanceRef->GetRawPower(EPowerLevels::MIDDLE)) / 2; // returns middle power / 2, giving us halfway into left lane
 				BrakeToApply = BrakePower - TargetPower;
 				UE_LOG(LogTemp, Warning, TEXT("any BRAKES LANE 1"));
 			}
