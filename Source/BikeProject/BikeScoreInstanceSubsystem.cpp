@@ -35,7 +35,7 @@ void UBikeScoreInstanceSubsystem::SetScore(int32 p_Score)
 
 void UBikeScoreInstanceSubsystem::IncrementScore(EScoringType Type)
 {
-	int32 Increment = 0;
+	float Increment = 0;
 
 	switch (Type)
 	{
@@ -45,10 +45,10 @@ void UBikeScoreInstanceSubsystem::IncrementScore(EScoringType Type)
 		Increment = ObstacleBadValue;
 		break;
 	case EScoringType::OBSTACLEBADDODGE:
-		Increment = ObstacleBadDodgeValue;
+		Increment = ObstacleBadDodgeValue * CurrentMultiplier;
 		break;
 	case EScoringType::OBSTACLEGOOD:
-		Increment = ObstacleGoodValue;
+		Increment = ObstacleGoodValue * CurrentMultiplier;
 		break;
 	case EScoringType::OBSTACLEMINE:
 		Increment = ObstacleMineValue;
@@ -63,7 +63,7 @@ void UBikeScoreInstanceSubsystem::IncrementScore(EScoringType Type)
 		Increment = FastLaneValue;
 		break;
 	case EScoringType::CHECKPOINT:
-		Increment = CalculateCheckpointScore();
+		Increment = CalculateCheckpointScore() * CurrentMultiplier;
 		ResetLaneTime();
 		break;
 	default:
@@ -124,13 +124,41 @@ float UBikeScoreInstanceSubsystem::GetLaneTime(int Lane) const
 }
 
 
-void UBikeScoreInstanceSubsystem::IncrementMultiplier(int32 Increment)
+void UBikeScoreInstanceSubsystem::IncrementMultiplier(EMultiplierIncrementType MultiplierType,int32 CustomIncrement)
 {
+	float Increment = 0.0f;
+
+	switch (MultiplierType)
+	{
+	case EMultiplierIncrementType::NOMULTIPLIERTYPE:
+		Increment = CustomIncrement;
+		break;
+	case EMultiplierIncrementType::OBSTACLEBAD:
+		Increment = -(CurrentMultiplier - 1);
+		//ResetMultiplier(); // multiplier is reset on hitting an obstacle,, just using set works fine
+		break;
+	case EMultiplierIncrementType::OBSTACLEBADDODGE:
+		Increment = ObstacleBadMultiplierDodgeValue;
+		break;
+	case EMultiplierIncrementType::OBSTACLEGOOD:
+		Increment = ObstacleGoodMultiplierValue;
+		break;
+	case EMultiplierIncrementType::OBSTACLEGOODMISS:
+		Increment = ObstacleGoodMissMultiplierValue;
+		break;
+	case EMultiplierIncrementType::OBSTACLEMINE:
+		Increment = ObstacleMineMultiplierValue; // not really used but here just in case
+		break;
+	default:
+		Increment = CustomIncrement;
+		break;
+	}
+
 	SetMultiplier(CurrentMultiplier + Increment);
-	MultiplierChangedSignal.Broadcast(CurrentMultiplier, Increment);
+	MultiplierChangedSignal.Broadcast(CurrentMultiplier, Increment, MultiplierType);
 }
 
-int32 UBikeScoreInstanceSubsystem::GetMultiplier() const
+float UBikeScoreInstanceSubsystem::GetMultiplier() const
 {
 	return CurrentMultiplier;
 }
@@ -141,12 +169,12 @@ void UBikeScoreInstanceSubsystem::ResetMultiplier()
 	SetMultiplier(1);
 }
 
-void UBikeScoreInstanceSubsystem::SetMultiplier(int32 Multiplier)
+void UBikeScoreInstanceSubsystem::SetMultiplier(float Multiplier)
 {
 	CurrentMultiplier = Multiplier;
 
 	// minimum multiplier is 1
-	if (CurrentMultiplier == 0)
+	if (CurrentMultiplier < 1)
 	{
 		CurrentMultiplier = 1;
 	}

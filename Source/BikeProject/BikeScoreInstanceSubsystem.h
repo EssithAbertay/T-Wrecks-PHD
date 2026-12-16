@@ -14,11 +14,10 @@ enum class EScoringStage : uint8
 	INFINITE UMETA(DisplayName = "Infinite")
 };
 
-
 UENUM(BlueprintType)
 enum class EScoringType : uint8
 {
-	NOSCORINGTYPE UMETA(DisplayName = "No Scoring Type Selected"),
+	NOSCORINGTYPE UMETA(DisplayName = "No Scoring Type", ToolTip = "Set a manual increment"),
 	OBSTACLEBAD UMETA(DisplayName = "Obstacle Bad"),
 	OBSTACLEBADDODGE UMETA(DisplayName = "Obstacle Bad Dodge"),
 	OBSTACLEGOOD UMETA(DisplayName = "Obstacle Good"),
@@ -29,8 +28,20 @@ enum class EScoringType : uint8
 	CHECKPOINT UMETA(DisplayName = "Checkpoint")
 };
 
+UENUM(BlueprintType)
+enum class EMultiplierIncrementType : uint8
+{
+	NOMULTIPLIERTYPE UMETA(DisplayName = "No MULTIPLIER Type", ToolTip = "Set a manual increment"),
+	OBSTACLEBAD UMETA(DisplayName = "Obstacle Bad"),
+	OBSTACLEBADDODGE UMETA(DisplayName = "Obstacle Bad Dodge"),
+	OBSTACLEGOOD UMETA(DisplayName = "Obstacle Good"),
+	OBSTACLEGOODMISS UMETA(DisplayName = "Obstacle Good Miss"),
+	OBSTACLEMINE UMETA(DisplayName = "Obstacle Mine", ToolTip = "Unused but left in incase I change my mind"),
+};
+
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnScoreChanged, int32, NewScore, int32, ScoreDifference, EScoringType, ScoringType);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnMultiplierChanged, int32, NewMultiplier, int32, MultiplierDifference);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnMultiplierChanged, float, NewMultiplier, float, MultiplierDifference, EMultiplierIncrementType, MultiplierType);
 /**
  * 
  */
@@ -78,23 +89,20 @@ public:
 	//multiplier
 
 	UFUNCTION(BlueprintCallable)
-	int32 GetMultiplier() const;
+	float GetMultiplier() const;
 
 	UFUNCTION(BlueprintCallable)
 	void ResetMultiplier();
 
 	// only use the increment if type is none
 	UFUNCTION(BlueprintCallable)
-	void IncrementMultiplier(int32 Increment);
+	void IncrementMultiplier(EMultiplierIncrementType MultiplierType,int32 CustomIncrement);
 
 	UPROPERTY(BlueprintAssignable)
 	FOnMultiplierChanged MultiplierChangedSignal;
 private:
 	// user doesn't need to set score directly
 	void SetScore(int32 p_Score);
-
-	// user doesn't need to set score directly
-	void SetMultiplier(int32 Multiplier);
 
 	UPROPERTY(BlueprintGetter = GetScoringStage, BlueprintSetter = SetScoringStage)
 	EScoringStage ScoringStage;
@@ -115,13 +123,18 @@ private:
 
 	// I wonder if the lane times should be stored in the bike character 
 	TStaticArray<float, 3> LaneTimes;
+	UPROPERTY(EditAnywhere)
 	TArray<int> LaneTimeValues = {5, 15, 25}; // CANT USE INITLAISER FOR STATIC ARRAY IDK ITS DUMB, but shouldn't matter as we won't change this
 
-	double SlowLaneCheckpointValue = 5;
-	double MediumLaneCheckpointValue = 15;
-	double FastLaneCheckpointValue = 25;
 
+	// multiplier vars
+	// user doesn't need to set multiplier directly in bp, so no property
+	void SetMultiplier(float Multiplier);
 
 	UPROPERTY(BlueprintGetter = GetMultiplier)
-	int32 CurrentMultiplier = 1;
+	float CurrentMultiplier = 1.0;
+	float ObstacleGoodMultiplierValue = 0.1;
+	float ObstacleGoodMissMultiplierValue = -0.1;
+	float ObstacleBadMultiplierDodgeValue = 0.3;
+	float ObstacleMineMultiplierValue = -0.1;
 };
