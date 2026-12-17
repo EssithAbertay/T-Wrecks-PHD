@@ -94,6 +94,13 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void ResetMultiplier();
 
+	UFUNCTION(BlueprintCallable)
+	bool GetMultiplierActive() const;
+
+	UFUNCTION(BlueprintCallable)
+	void SetMultiplierActive(bool IsActive);
+
+
 	// only use the increment if type is none
 	UFUNCTION(BlueprintCallable)
 	void IncrementMultiplier(EMultiplierIncrementType MultiplierType,int32 CustomIncrement);
@@ -123,13 +130,15 @@ private:
 
 	// I wonder if the lane times should be stored in the bike character 
 	TStaticArray<float, 3> LaneTimes;
-	UPROPERTY(EditAnywhere)
 	TArray<int> LaneTimeValues = {5, 15, 25}; // CANT USE INITLAISER FOR STATIC ARRAY IDK ITS DUMB, but shouldn't matter as we won't change this
 
 
 	// multiplier vars
 	// user doesn't need to set multiplier directly in bp, so no property
 	void SetMultiplier(float Multiplier);
+
+	UPROPERTY(BlueprintGetter = GetMultiplierActive, BlueprintSetter = SetMultiplierActive)
+	bool MultiplierActive = true; // enabled by default, only tutorial won't use it I reckon
 
 	UPROPERTY(BlueprintGetter = GetMultiplier)
 	float CurrentMultiplier = 1.0;

@@ -45,10 +45,12 @@ void UBikeScoreInstanceSubsystem::IncrementScore(EScoringType Type)
 		Increment = ObstacleBadValue;
 		break;
 	case EScoringType::OBSTACLEBADDODGE:
-		Increment = ObstacleBadDodgeValue * CurrentMultiplier;
+		Increment = ObstacleBadDodgeValue;
+		if (MultiplierActive) Increment*= CurrentMultiplier;
 		break;
 	case EScoringType::OBSTACLEGOOD:
-		Increment = ObstacleGoodValue * CurrentMultiplier;
+		Increment = ObstacleGoodValue;
+		if (MultiplierActive) Increment *= CurrentMultiplier;
 		break;
 	case EScoringType::OBSTACLEMINE:
 		Increment = ObstacleMineValue;
@@ -63,7 +65,8 @@ void UBikeScoreInstanceSubsystem::IncrementScore(EScoringType Type)
 		Increment = FastLaneValue;
 		break;
 	case EScoringType::CHECKPOINT:
-		Increment = CalculateCheckpointScore() * CurrentMultiplier;
+		Increment = CalculateCheckpointScore();
+		if (MultiplierActive) Increment *= CurrentMultiplier;
 		ResetLaneTime();
 		break;
 	default:
@@ -126,36 +129,39 @@ float UBikeScoreInstanceSubsystem::GetLaneTime(int Lane) const
 
 void UBikeScoreInstanceSubsystem::IncrementMultiplier(EMultiplierIncrementType MultiplierType,int32 CustomIncrement)
 {
-	float Increment = 0.0f;
-
-	switch (MultiplierType)
+	if (MultiplierActive)
 	{
-	case EMultiplierIncrementType::NOMULTIPLIERTYPE:
-		Increment = CustomIncrement;
-		break;
-	case EMultiplierIncrementType::OBSTACLEBAD:
-		Increment = -(CurrentMultiplier - 1);
-		//ResetMultiplier(); // multiplier is reset on hitting an obstacle,, just using set works fine
-		break;
-	case EMultiplierIncrementType::OBSTACLEBADDODGE:
-		Increment = ObstacleBadMultiplierDodgeValue;
-		break;
-	case EMultiplierIncrementType::OBSTACLEGOOD:
-		Increment = ObstacleGoodMultiplierValue;
-		break;
-	case EMultiplierIncrementType::OBSTACLEGOODMISS:
-		Increment = ObstacleGoodMissMultiplierValue;
-		break;
-	case EMultiplierIncrementType::OBSTACLEMINE:
-		Increment = ObstacleMineMultiplierValue; // not really used but here just in case
-		break;
-	default:
-		Increment = CustomIncrement;
-		break;
-	}
+		float Increment = 0.0f;
 
-	SetMultiplier(CurrentMultiplier + Increment);
-	MultiplierChangedSignal.Broadcast(CurrentMultiplier, Increment, MultiplierType);
+		switch (MultiplierType)
+		{
+		case EMultiplierIncrementType::NOMULTIPLIERTYPE:
+			Increment = CustomIncrement;
+			break;
+		case EMultiplierIncrementType::OBSTACLEBAD:
+			Increment = -(CurrentMultiplier - 1);
+			//ResetMultiplier(); // multiplier is reset on hitting an obstacle,, just using set works fine
+			break;
+		case EMultiplierIncrementType::OBSTACLEBADDODGE:
+			Increment = ObstacleBadMultiplierDodgeValue;
+			break;
+		case EMultiplierIncrementType::OBSTACLEGOOD:
+			Increment = ObstacleGoodMultiplierValue;
+			break;
+		case EMultiplierIncrementType::OBSTACLEGOODMISS:
+			Increment = ObstacleGoodMissMultiplierValue;
+			break;
+		case EMultiplierIncrementType::OBSTACLEMINE:
+			Increment = ObstacleMineMultiplierValue; // not really used but here just in case
+			break;
+		default:
+			Increment = CustomIncrement;
+			break;
+		}
+
+		SetMultiplier(CurrentMultiplier + Increment);
+		MultiplierChangedSignal.Broadcast(CurrentMultiplier, Increment, MultiplierType);
+	}
 }
 
 float UBikeScoreInstanceSubsystem::GetMultiplier() const
@@ -167,6 +173,16 @@ void UBikeScoreInstanceSubsystem::ResetMultiplier()
 {
 	// minimum is 1
 	SetMultiplier(1);
+}
+
+bool UBikeScoreInstanceSubsystem::GetMultiplierActive() const
+{
+	return MultiplierActive;
+}
+
+void UBikeScoreInstanceSubsystem::SetMultiplierActive(bool IsActive)
+{
+	MultiplierActive = IsActive;
 }
 
 void UBikeScoreInstanceSubsystem::SetMultiplier(float Multiplier)
